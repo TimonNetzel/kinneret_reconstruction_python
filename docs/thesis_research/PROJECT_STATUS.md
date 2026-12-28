@@ -18,7 +18,8 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
   Fossilrekonstruktion.
 - **Fertig:** Vergleich Jahres-/Wintertemperatur ([Bericht](../temperaturgroesse.md)). Die Temperaturgröße ändert den Niederschlagsverlauf des
   Taxon-Modells kaum; der Unterschied zum Biom-Modell kommt von der Vergleichsreihe und vom Biom-Modell selbst.
-- **Idee, nicht begonnen:** pflanzenverfügbares Wasser (α oder P/PET) statt Jahresniederschlag; braucht europaweite PET-Daten.
+- **Fertig:** Test von P/PET statt Jahresniederschlag ([Bericht](../feuchtegroesse.md)): kein gesicherter Gewinn, deshalb kein Kinneret-Lauf damit.
+- **Idee, nicht begonnen:** Sommertrockenheit aus Monatswerten; braucht den Monatsniederschlag (CRU TS 4.00, 55,5 MB).
 - **Nicht begonnen:** weitere Standorte, Anzeige in der App.
 
 ## Früherer Stand

@@ -301,10 +301,11 @@ _DATEIEN: Dateien | None = None
 _TD: dict[str, Trainingsdaten] = {}
 
 
-def lade_quelle(d: Dateien, quelle: str) -> Trainingsdaten:
+def lade_quelle(d: Dateien, quelle: str, k: Karten | None = None) -> Trainingsdaten:
+    """k: Karten mit anderem Klima als in der Datei, z. B. P/PET statt P (tools/feuchte_vergleich.py)."""
     from . import gbif, pollenproben, taxa_karten
 
-    k = taxa_karten.lade(d.karten, d.temperatur)
+    k = taxa_karten.lade(d.karten, d.temperatur) if k is None else k
     if quelle == "karten":
         return Trainingsdaten.aus(k)
     klima = (k.temp, k.pann)

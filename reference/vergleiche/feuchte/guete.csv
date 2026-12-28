@@ -1,0 +1,193 @@
+gebiet,temperatur,feuchte,pollentyp,hauptlauf,vorkommen,auc,lss
+ganz,ann,P,Olea europaea,nein,967,0.9178,0.3528
+ganz,ann,P,Quercus calliprinos type,ja,674,0.9477,0.4529
+ganz,ann,P,Pistacia,ja,2046,0.8697,0.3127
+ganz,ann,P,Phillyrea,ja,550,0.948,0.4216
+ganz,ann,P,Pinus,ja,167,0.9311,0.3114
+ganz,ann,P,Cupressaceae,nein,879,0.8777,0.2566
+ganz,ann,P,Juglans regia,nein,345,0.5408,-0.8491
+ganz,ann,P,Vitis,nein,660,0.739,0.032
+ganz,ann,P,Ericaceae,nein,573,0.9536,0.4624
+ganz,ann,P,Plantago,ja,5216,0.9332,0.5573
+ganz,ann,P,Ephedra distachya type,nein,1252,0.8392,0.2166
+ganz,ann,P,Thalictrum,nein,4856,0.8371,0.3371
+ganz,ann,P,Quercus ithaburensis type,ja,159,0.8941,0.2389
+ganz,ann,P,Sarcopoterium spinosum type,ja,234,0.9242,0.309
+ganz,ann,P,Amaranthaceae,ja,946,0.7667,0.1375
+ganz,ann,P,Artemisia,ja,808,0.7533,0.1272
+ganz,ann,P/PET,Olea europaea,nein,967,0.9124,0.3349
+ganz,ann,P/PET,Quercus calliprinos type,ja,674,0.9423,0.4299
+ganz,ann,P/PET,Pistacia,ja,2046,0.8581,0.2818
+ganz,ann,P/PET,Phillyrea,ja,550,0.942,0.3964
+ganz,ann,P/PET,Pinus,ja,167,0.9341,0.3134
+ganz,ann,P/PET,Cupressaceae,nein,879,0.8883,0.284
+ganz,ann,P/PET,Juglans regia,nein,345,0.5016,-1.0412
+ganz,ann,P/PET,Vitis,nein,660,0.7284,-0.0021
+ganz,ann,P/PET,Ericaceae,nein,573,0.9494,0.4444
+ganz,ann,P/PET,Plantago,ja,5216,0.9389,0.5663
+ganz,ann,P/PET,Ephedra distachya type,nein,1252,0.8657,0.2062
+ganz,ann,P/PET,Thalictrum,nein,4856,0.822,0.3034
+ganz,ann,P/PET,Quercus ithaburensis type,ja,159,0.8879,0.2191
+ganz,ann,P/PET,Sarcopoterium spinosum type,ja,234,0.9229,0.2997
+ganz,ann,P/PET,Amaranthaceae,ja,946,0.7806,0.2086
+ganz,ann,P/PET,Artemisia,ja,808,0.7789,0.1807
+ganz,ann,AET/PET,Olea europaea,nein,967,0.9121,0.3301
+ganz,ann,AET/PET,Quercus calliprinos type,ja,674,0.9414,0.4248
+ganz,ann,AET/PET,Pistacia,ja,2046,0.8505,0.2643
+ganz,ann,AET/PET,Phillyrea,ja,550,0.9395,0.3808
+ganz,ann,AET/PET,Pinus,ja,167,0.9376,0.3245
+ganz,ann,AET/PET,Cupressaceae,nein,879,0.8916,0.2986
+ganz,ann,AET/PET,Juglans regia,nein,345,0.4946,-1.1915
+ganz,ann,AET/PET,Vitis,nein,660,0.7258,0.0081
+ganz,ann,AET/PET,Ericaceae,nein,573,0.9496,0.4439
+ganz,ann,AET/PET,Plantago,ja,5216,0.939,0.5636
+ganz,ann,AET/PET,Ephedra distachya type,nein,1252,0.8155,0.0634
+ganz,ann,AET/PET,Thalictrum,nein,4856,0.831,0.3287
+ganz,ann,AET/PET,Quercus ithaburensis type,ja,159,0.8862,0.2067
+ganz,ann,AET/PET,Sarcopoterium spinosum type,ja,234,0.9229,0.2947
+ganz,ann,AET/PET,Amaranthaceae,ja,946,0.7708,0.1834
+ganz,ann,AET/PET,Artemisia,ja,808,0.7691,0.197
+ganz,djf,P,Olea europaea,nein,967,0.9155,0.336
+ganz,djf,P,Quercus calliprinos type,ja,674,0.9549,0.4945
+ganz,djf,P,Pistacia,ja,2046,0.8556,0.2853
+ganz,djf,P,Phillyrea,ja,550,0.9409,0.3994
+ganz,djf,P,Pinus,ja,167,0.9349,0.3302
+ganz,djf,P,Cupressaceae,nein,879,0.8773,0.2628
+ganz,djf,P,Juglans regia,nein,345,0.623,-0.6274
+ganz,djf,P,Vitis,nein,660,0.7247,0.0801
+ganz,djf,P,Ericaceae,nein,573,0.9462,0.4388
+ganz,djf,P,Plantago,ja,5216,0.9065,0.4985
+ganz,djf,P,Ephedra distachya type,nein,1252,0.7872,0.1695
+ganz,djf,P,Thalictrum,nein,4856,0.7938,0.3442
+ganz,djf,P,Quercus ithaburensis type,ja,159,0.88,0.214
+ganz,djf,P,Sarcopoterium spinosum type,ja,234,0.915,0.2611
+ganz,djf,P,Amaranthaceae,ja,946,0.7522,0.0893
+ganz,djf,P,Artemisia,ja,808,0.7449,0.0944
+ganz,djf,P/PET,Olea europaea,nein,967,0.9218,0.3502
+ganz,djf,P/PET,Quercus calliprinos type,ja,674,0.9645,0.5367
+ganz,djf,P/PET,Pistacia,ja,2046,0.8778,0.3211
+ganz,djf,P/PET,Phillyrea,ja,550,0.9477,0.4169
+ganz,djf,P/PET,Pinus,ja,167,0.9531,0.3845
+ganz,djf,P/PET,Cupressaceae,nein,879,0.9134,0.3482
+ganz,djf,P/PET,Juglans regia,nein,345,0.5972,-0.8894
+ganz,djf,P/PET,Vitis,nein,660,0.7319,0.0702
+ganz,djf,P/PET,Ericaceae,nein,573,0.9553,0.4684
+ganz,djf,P/PET,Plantago,ja,5216,0.9249,0.5252
+ganz,djf,P/PET,Ephedra distachya type,nein,1252,0.863,0.2145
+ganz,djf,P/PET,Thalictrum,nein,4856,0.7886,0.2899
+ganz,djf,P/PET,Quercus ithaburensis type,ja,159,0.8891,0.2142
+ganz,djf,P/PET,Sarcopoterium spinosum type,ja,234,0.9179,0.2568
+ganz,djf,P/PET,Amaranthaceae,ja,946,0.782,0.2051
+ganz,djf,P/PET,Artemisia,ja,808,0.7906,0.1824
+ganz,djf,AET/PET,Olea europaea,nein,967,0.9208,0.347
+ganz,djf,AET/PET,Quercus calliprinos type,ja,674,0.9655,0.5415
+ganz,djf,AET/PET,Pistacia,ja,2046,0.876,0.3248
+ganz,djf,AET/PET,Phillyrea,ja,550,0.9467,0.4077
+ganz,djf,AET/PET,Pinus,ja,167,0.9561,0.4
+ganz,djf,AET/PET,Cupressaceae,nein,879,0.9161,0.3668
+ganz,djf,AET/PET,Juglans regia,nein,345,0.5797,-1.0739
+ganz,djf,AET/PET,Vitis,nein,660,0.74,0.0771
+ganz,djf,AET/PET,Ericaceae,nein,573,0.9573,0.4769
+ganz,djf,AET/PET,Plantago,ja,5216,0.9405,0.5836
+ganz,djf,AET/PET,Ephedra distachya type,nein,1252,0.8125,0.0748
+ganz,djf,AET/PET,Thalictrum,nein,4856,0.8121,0.3239
+ganz,djf,AET/PET,Quercus ithaburensis type,ja,159,0.8893,0.2104
+ganz,djf,AET/PET,Sarcopoterium spinosum type,ja,234,0.919,0.2634
+ganz,djf,AET/PET,Amaranthaceae,ja,946,0.7712,0.1731
+ganz,djf,AET/PET,Artemisia,ja,808,0.7817,0.196
+suedlich 42 N,ann,P,Olea europaea,nein,819,0.8784,0.3821
+suedlich 42 N,ann,P,Quercus calliprinos type,ja,542,0.9211,0.4537
+suedlich 42 N,ann,P,Pistacia,ja,1781,0.8011,0.2899
+suedlich 42 N,ann,P,Phillyrea,ja,432,0.9042,0.377
+suedlich 42 N,ann,P,Pinus,ja,142,0.8801,0.2725
+suedlich 42 N,ann,P,Cupressaceae,nein,766,0.8379,0.2522
+suedlich 42 N,ann,P,Juglans regia,nein,236,0.4269,-1.1294
+suedlich 42 N,ann,P,Vitis,nein,317,0.767,0.0678
+suedlich 42 N,ann,P,Ericaceae,nein,444,0.9311,0.4655
+suedlich 42 N,ann,P,Plantago,ja,1210,0.9438,0.6204
+suedlich 42 N,ann,P,Ephedra distachya type,nein,192,0.7695,0.0591
+suedlich 42 N,ann,P,Thalictrum,nein,636,0.8643,0.4899
+suedlich 42 N,ann,P,Quercus ithaburensis type,ja,148,0.7531,0.1752
+suedlich 42 N,ann,P,Sarcopoterium spinosum type,ja,214,0.7853,0.2271
+suedlich 42 N,ann,P,Amaranthaceae,ja,626,0.5934,0.1044
+suedlich 42 N,ann,P,Artemisia,ja,434,0.7296,0.1933
+suedlich 42 N,ann,P/PET,Olea europaea,nein,819,0.8768,0.3795
+suedlich 42 N,ann,P/PET,Quercus calliprinos type,ja,542,0.9202,0.4533
+suedlich 42 N,ann,P/PET,Pistacia,ja,1781,0.795,0.3001
+suedlich 42 N,ann,P/PET,Phillyrea,ja,432,0.9012,0.3667
+suedlich 42 N,ann,P/PET,Pinus,ja,142,0.8885,0.2909
+suedlich 42 N,ann,P/PET,Cupressaceae,nein,766,0.8533,0.2956
+suedlich 42 N,ann,P/PET,Juglans regia,nein,236,0.4138,-1.3925
+suedlich 42 N,ann,P/PET,Vitis,nein,317,0.7841,0.0676
+suedlich 42 N,ann,P/PET,Ericaceae,nein,444,0.9316,0.4665
+suedlich 42 N,ann,P/PET,Plantago,ja,1210,0.9467,0.63
+suedlich 42 N,ann,P/PET,Ephedra distachya type,nein,192,0.7514,-0.1105
+suedlich 42 N,ann,P/PET,Thalictrum,nein,636,0.8621,0.4986
+suedlich 42 N,ann,P/PET,Quercus ithaburensis type,ja,148,0.734,0.1558
+suedlich 42 N,ann,P/PET,Sarcopoterium spinosum type,ja,214,0.7881,0.2201
+suedlich 42 N,ann,P/PET,Amaranthaceae,ja,626,0.4905,0.0464
+suedlich 42 N,ann,P/PET,Artemisia,ja,434,0.7133,0.1817
+suedlich 42 N,ann,AET/PET,Olea europaea,nein,819,0.881,0.3772
+suedlich 42 N,ann,AET/PET,Quercus calliprinos type,ja,542,0.9216,0.4546
+suedlich 42 N,ann,AET/PET,Pistacia,ja,1781,0.7944,0.2866
+suedlich 42 N,ann,AET/PET,Phillyrea,ja,432,0.8974,0.3477
+suedlich 42 N,ann,AET/PET,Pinus,ja,142,0.892,0.2968
+suedlich 42 N,ann,AET/PET,Cupressaceae,nein,766,0.8575,0.3081
+suedlich 42 N,ann,AET/PET,Juglans regia,nein,236,0.4105,-1.7353
+suedlich 42 N,ann,AET/PET,Vitis,nein,317,0.7817,0.0495
+suedlich 42 N,ann,AET/PET,Ericaceae,nein,444,0.9323,0.4651
+suedlich 42 N,ann,AET/PET,Plantago,ja,1210,0.949,0.6331
+suedlich 42 N,ann,AET/PET,Ephedra distachya type,nein,192,0.7353,-0.2408
+suedlich 42 N,ann,AET/PET,Thalictrum,nein,636,0.8542,0.4609
+suedlich 42 N,ann,AET/PET,Quercus ithaburensis type,ja,148,0.7357,0.133
+suedlich 42 N,ann,AET/PET,Sarcopoterium spinosum type,ja,214,0.7916,0.2129
+suedlich 42 N,ann,AET/PET,Amaranthaceae,ja,626,0.4603,0.0028
+suedlich 42 N,ann,AET/PET,Artemisia,ja,434,0.6543,0.0882
+suedlich 42 N,djf,P,Olea europaea,nein,819,0.8919,0.3996
+suedlich 42 N,djf,P,Quercus calliprinos type,ja,542,0.9303,0.4948
+suedlich 42 N,djf,P,Pistacia,ja,1781,0.797,0.2787
+suedlich 42 N,djf,P,Phillyrea,ja,432,0.9023,0.3749
+suedlich 42 N,djf,P,Pinus,ja,142,0.8919,0.3077
+suedlich 42 N,djf,P,Cupressaceae,nein,766,0.8404,0.2744
+suedlich 42 N,djf,P,Juglans regia,nein,236,0.5109,-0.8251
+suedlich 42 N,djf,P,Vitis,nein,317,0.7982,0.1235
+suedlich 42 N,djf,P,Ericaceae,nein,444,0.928,0.4539
+suedlich 42 N,djf,P,Plantago,ja,1210,0.9454,0.6304
+suedlich 42 N,djf,P,Ephedra distachya type,nein,192,0.7403,0.0407
+suedlich 42 N,djf,P,Thalictrum,nein,636,0.8881,0.5511
+suedlich 42 N,djf,P,Quercus ithaburensis type,ja,148,0.7406,0.1635
+suedlich 42 N,djf,P,Sarcopoterium spinosum type,ja,214,0.7717,0.1911
+suedlich 42 N,djf,P,Amaranthaceae,ja,626,0.6042,0.1063
+suedlich 42 N,djf,P,Artemisia,ja,434,0.7264,0.1647
+suedlich 42 N,djf,P/PET,Olea europaea,nein,819,0.8958,0.4125
+suedlich 42 N,djf,P/PET,Quercus calliprinos type,ja,542,0.9386,0.526
+suedlich 42 N,djf,P/PET,Pistacia,ja,1781,0.8099,0.3294
+suedlich 42 N,djf,P/PET,Phillyrea,ja,432,0.9101,0.3904
+suedlich 42 N,djf,P/PET,Pinus,ja,142,0.9147,0.3597
+suedlich 42 N,djf,P/PET,Cupressaceae,nein,766,0.8711,0.3467
+suedlich 42 N,djf,P/PET,Juglans regia,nein,236,0.4814,-1.1975
+suedlich 42 N,djf,P/PET,Vitis,nein,317,0.8146,0.1535
+suedlich 42 N,djf,P/PET,Ericaceae,nein,444,0.9368,0.4854
+suedlich 42 N,djf,P/PET,Plantago,ja,1210,0.948,0.6355
+suedlich 42 N,djf,P/PET,Ephedra distachya type,nein,192,0.724,-0.1265
+suedlich 42 N,djf,P/PET,Thalictrum,nein,636,0.8905,0.5641
+suedlich 42 N,djf,P/PET,Quercus ithaburensis type,ja,148,0.7212,0.1488
+suedlich 42 N,djf,P/PET,Sarcopoterium spinosum type,ja,214,0.7748,0.1816
+suedlich 42 N,djf,P/PET,Amaranthaceae,ja,626,0.482,0.0399
+suedlich 42 N,djf,P/PET,Artemisia,ja,434,0.714,0.1851
+suedlich 42 N,djf,AET/PET,Olea europaea,nein,819,0.8955,0.4004
+suedlich 42 N,djf,AET/PET,Quercus calliprinos type,ja,542,0.9394,0.5267
+suedlich 42 N,djf,AET/PET,Pistacia,ja,1781,0.8112,0.3221
+suedlich 42 N,djf,AET/PET,Phillyrea,ja,432,0.9058,0.3657
+suedlich 42 N,djf,AET/PET,Pinus,ja,142,0.9163,0.3635
+suedlich 42 N,djf,AET/PET,Cupressaceae,nein,766,0.8737,0.362
+suedlich 42 N,djf,AET/PET,Juglans regia,nein,236,0.4695,-1.5907
+suedlich 42 N,djf,AET/PET,Vitis,nein,317,0.8109,0.1264
+suedlich 42 N,djf,AET/PET,Ericaceae,nein,444,0.9364,0.4802
+suedlich 42 N,djf,AET/PET,Plantago,ja,1210,0.9546,0.6519
+suedlich 42 N,djf,AET/PET,Ephedra distachya type,nein,192,0.7049,-0.2556
+suedlich 42 N,djf,AET/PET,Thalictrum,nein,636,0.8807,0.5207
+suedlich 42 N,djf,AET/PET,Quercus ithaburensis type,ja,148,0.7268,0.133
+suedlich 42 N,djf,AET/PET,Sarcopoterium spinosum type,ja,214,0.7808,0.1837
+suedlich 42 N,djf,AET/PET,Amaranthaceae,ja,626,0.4499,-0.0055
+suedlich 42 N,djf,AET/PET,Artemisia,ja,434,0.6806,0.106
