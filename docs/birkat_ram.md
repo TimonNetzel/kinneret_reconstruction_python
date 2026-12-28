@@ -31,7 +31,7 @@ Alle Quelldateien liegen im Dissertationsordner unter `src/my_reconst/my_birkat_
 | `out/age_depth/age_depth_218.*`, `age_depth_99.*` | Stichproben zweier Bacon-Läufe |
 
 **Die Rohdaten sind nicht im Repo.** Es sind Zählungen Dritter; ob sie öffentlich sein dürfen, ist ungeklärt. Umgewandelte Daten liegen
-nur lokal in `_local_data/`. Im Repo stehen Zeitmittel, Korrelationen und die geglätteten Baumpollenkurven der Abbildung.
+nur lokal in `_local_data/` und im privaten Repo `kinneret_reconstruction_daten`. Im Repo stehen Zeitmittel, Korrelationen und die geglätteten Baumpollenkurven der Abbildung.
 
 145 Proben von 2,5 bis 703 cm. Auf 0–2, 2–4, 4–6,5 und 6,5–9 ka entfallen 67, 43, 29 und **nur 5** Proben. Darunter beginnt eine
 Schichtlücke, die Rekonstruktion endet deshalb mit der untersten Probe.

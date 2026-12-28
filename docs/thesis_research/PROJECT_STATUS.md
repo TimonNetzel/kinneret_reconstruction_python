@@ -24,7 +24,10 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
   Kinneret-Baumpollen zu Soreq vor 6,5 ka kommt von *Olea*; ohne *Olea* fehlt der Widerspruch weitgehend, eine Bestätigung von Soreq ist das nicht.
   Birkat Ram widerspricht Soreq nicht, sichert „feuchter vor 2 ka“ aber auch nicht: fünf Proben vor 6,5 ka, abhängig von Klimaanker und
   Eichentyp. Keine geprüfte Fossilrekonstruktion.
-- **Wartet auf den Autor:** Freigabe der Rohdaten von Birkat Ram für das öffentliche Repo (liegen nur lokal), Zuordnung der Pollentypen
+- **Fertig:** privates Daten-Repo `TimonNetzel/kinneret_reconstruction_daten` (28.12.2026, vom Autor beauftragt) mit dem Inhalt von `_local_data/`.
+  Damit laufen Birkat Ram und das Training der Transferfunktionen ohne `diss`: beide Repos klonen, `einrichten.sh` aus dem Daten-Repo ausführen.
+  Unter Windows mit frischen Klonen geprüft, Ergebnisse bitgleich; unter Linux und in der Cloud noch nicht getestet.
+- **Wartet auf den Autor:** Freigabe der Rohdaten von Birkat Ram für das öffentliche Repo (bisher nur lokal und im privaten Daten-Repo), Zuordnung der Pollentypen
   ([Entwurf](../../data/taxa/zuordnung_birkat_ram.toml)), Klimaanker (588 mm im Umkreis oder 1042 mm am See).
 - **Nicht begonnen:** Totes Meer, Anzeige in der App.
 
