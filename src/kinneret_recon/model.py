@@ -50,7 +50,8 @@ class Setup:
     # nur Taxon-Modell: inputs ist auf die gewaehlten Taxa beschraenkt, biome_* gilt je Taxon
     taxa_tf: TaxaTf | None = None
     abdeckung: np.ndarray | None = None  # (n_age,) Anteil der gewaehlten Taxa an der Pollensumme
-    reihen: tuple[Reihe, ...] = ()  # Vergleichsreihen (cfg.referenzen)
+    reihen: tuple[Reihe, ...] = ()  # Vergleichsreihen, die in die Zielverteilung eingehen (cfg.referenzen)
+    nur_vergleich: tuple[Reihe, ...] = ()  # Reihen, die nur gezeigt werden
 
     @property
     def temp_name(self) -> str:
@@ -272,5 +273,6 @@ def build_setup(inp: Inputs, cfg: SamplerConfig, root: Path | None = None) -> Se
         ap_mask=ap_mask,
         taxa_tf=taxa_tf,
         abdeckung=None if taxa_tf is None else spectrum_age.sum(axis=1),
-        reihen=baue_reihen(cfg.referenzen, inp.age, ap_age, root),
+        reihen=baue_reihen([r for r in cfg.referenzen if not r.nur_vergleich], inp.age, ap_age, root),
+        nur_vergleich=baue_reihen([r for r in cfg.referenzen if r.nur_vergleich], inp.age, ap_age, root),
     )

@@ -39,7 +39,7 @@ def test_daten():
 
 def test_stuetzstellen(setup):
     alter = setup.inputs.age
-    ap, soreq, med = setup.reihen
+    (soreq, med), (ap,) = setup.reihen, setup.nur_vergleich
     assert (len(ap.alter), len(soreq.alter), len(med.alter)) == (26, 37, 10)
     np.testing.assert_allclose(med.anzahl, 1)  # Medstack: nur echte Punkte, nichts interpoliert
     t, v = lies_reihe(ROOT / soreq.ref.datei)
@@ -100,9 +100,20 @@ def test_zielverteilung_im_lauf(setup, cfg):
     np.testing.assert_allclose(diff, 0, atol=1e-6)
 
 
+def test_nur_vergleich(setup, cfg):
+    """Eine nur gezeigte Reihe aendert die Ketten nicht; benutzt veraendert sie die Zielverteilung."""
+    kurz = dataclasses.replace(cfg, sample_length=2_000, burn_in=500)
+    lauf = lambda refs: (lambda c: sampler.run(build_setup(load_inputs(ROOT / "data/in"), c, ROOT), c))(
+        dataclasses.replace(kurz, referenzen=refs))
+    mit = lauf(cfg.referenzen)
+    np.testing.assert_array_equal(mit.log_target, lauf(cfg.referenzen[:2]).log_target)
+    benutzt = lauf(cfg.referenzen[:2] + (dataclasses.replace(cfg.referenzen[2], nur_vergleich=False),))
+    assert benutzt.ref_par.shape[2] == 3 and not np.array_equal(mit.log_target, benutzt.log_target)
+
+
 def test_korrelation(setup):
     """korrelation() ist positiv, wenn die Reihe der Rekonstruktion in der erwarteten Richtung folgt."""
-    r = setup.reihen[1]
+    r = setup.reihen[0]
     x = np.linspace(0, 1, len(setup.inputs.age))
     z = r.mittel(x)
     assert dataclasses.replace(r, wert=-z).korrelation(x) == pytest.approx(1)  # vorzeichen -1
@@ -112,7 +123,7 @@ def test_korrelation(setup):
 
 def test_konfiguration(tmp_path, cfg):
     c = Config.from_toml(CONFIG)
-    assert [r.name for r in c.sampler.referenzen] == ["Baumpollen", "Soreq", "Medstack"]
+    assert [r.name for r in c.sampler.referenzen] == ["Soreq", "Medstack", "Baumpollen"]
     write_toml(c, tmp_path / "c.toml")
     assert Config.from_toml(tmp_path / "c.toml") == c
     assert len(flache_einstellungen(c)["sampler.referenzen"]) == 3
@@ -129,7 +140,7 @@ def test_konfiguration(tmp_path, cfg):
 
 
 def test_pruefsumme(setup):
-    r = setup.reihen[1].ref
+    r = setup.reihen[0].ref
     alter = setup.inputs.age
     baue_reihe(dataclasses.replace(r, sha256=datei_hash(ROOT / r.datei)), alter, setup.ap_age, ROOT)
     with pytest.raises(ValueError, match="Pruefsumme"):
@@ -145,7 +156,7 @@ def test_kompletter_lauf(tmp_path):
         c.sampler, sample_length=4_000, burn_in=1_000, thin=10, n_chains=2))
     run = execute(c, ROOT, log=lambda *_: None)
     assert {"rho[Soreq]", "phi[Medstack]"} <= {z["parameter"] for z in run.summary}
-    assert Posterior.load(tmp_path / "lauf/posterior.npz").ref_par.shape == (2, 400, 3, 3)
+    assert Posterior.load(tmp_path / "lauf/posterior.npz").ref_par.shape == (2, 400, 2, 3)
     assert all(len(r.sha256) == 64 for r in run.config.sampler.referenzen if r.datei)
     text = (tmp_path / "lauf/bericht.html").read_text(encoding="utf-8")
-    assert "Medstack" in text and (tmp_path / "lauf/plots/vergleichsreihen.png").exists()
+    assert "Medstack" in text and "nicht benutzt" in text and (tmp_path / "lauf/plots/vergleichsreihen.png").exists()

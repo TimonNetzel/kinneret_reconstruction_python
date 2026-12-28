@@ -29,10 +29,10 @@ def varianten(refs):
     aendere = lambda name, **kw: dict(referenzen=tuple(dataclasses.replace(r, **kw) if name in (r.name, None) else r for r in refs))
     return {
         "haupt": {},
-        "ohne_baumpollen": ohne("Baumpollen"),
+        "mit_baumpollen": aendere("Baumpollen", nur_vergleich=False),
         "ohne_soreq": ohne("Soreq"),
         "ohne_medstack": ohne("Medstack"),
-        "nur_baumpollen": ohne("Soreq", "Medstack"),
+        "nur_baumpollen": dict(referenzen=tuple(dataclasses.replace(r, nur_vergleich=r.name != "Baumpollen") for r in refs)),
         "nur_baumpollen_R1": {**ohne("Baumpollen", "Soreq", "Medstack"), "use_ap": True},
         "ohne_reihen": ohne("Baumpollen", "Soreq", "Medstack"),
         "soreq_2003": aendere("Soreq", datei="data/proxy/soreq_barmatthews2003.csv", sha256=""),
@@ -62,7 +62,7 @@ def eine(a):
             q = np.quantile(x[:, (age >= lo) & (age < hi)].mean(1) - jung, (0.5, 0.025, 0.975))
             zeile[f"d{n}_{f}"] = f"{q[0]:.{d}f} [{q[1]:.{d}f}, {q[2]:.{d}f}]"
     rng, benutzt = np.random.default_rng(1), {r.ref.name: i for i, r in enumerate(setup.reihen)}
-    for r in baue_reihen(basis.referenzen, age, setup.ap_age):
+    for r in baue_reihen(basis.referenzen, age, setup.ap_age):  # Reihen in der Fassung des Hauptlaufs
         x = p if r.ref.groesse == "P" else t
         mx = np.median(x, 0)
         k, med = r.korrelation(x), float(r.korrelation(mx))

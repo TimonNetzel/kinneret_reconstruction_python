@@ -36,6 +36,7 @@ class Referenz:
     versatz: float = 0  # Verschiebung der Alter der Reihe [Jahre] (Pruefung der Chronologie)
     rho_a: float = 3.0  # erklaerter Anteil rho ~ Beta(rho_a, rho_b)
     rho_b: float = 3.0
+    nur_vergleich: bool = False  # True: nur in Abbildung und Bericht zeigen, kein Einfluss auf die Rekonstruktion
 
 
 @dataclass
@@ -187,7 +188,7 @@ class Config:
                 raise ValueError(f"Referenz {r.name}: groesse muss 'P' oder 'T' sein, vorzeichen 1 oder -1")
             if not (r.von < r.bis and r.schritt > 0 and r.rho_a > 0 and r.rho_b > 0):
                 raise ValueError(f"Referenz {r.name}: von < bis, schritt, rho_a und rho_b > 0 verlangt")
-            if not r.datei and s.use_ap:
+            if not r.datei and s.use_ap and not r.nur_vergleich:
                 raise ValueError(f"Referenz {r.name} ist die Baumpollenkurve: use_ap = false setzen, sonst zaehlt sie doppelt")
         if s.kernel == "legacy" and s.n_chains != 1:
             raise ValueError("der Original-Sampler laeuft nur mit einer Kette (n_chains = 1)")
