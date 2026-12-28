@@ -32,7 +32,9 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
   Quantile weichen höchstens 4,3 mm bzw. 0,03 °C vom PC-Lauf ab, 0 von 38 Größen mit Konvergenzproblem.
   Birkat Ram (Sitzung auf dem privaten Daten-Repo, Code dazu geklont): 89 s, 0 von 35 Größen auffällig, alle 24 Werte in den vorher
   festgelegten Grenzen. Größte Abweichung 11,4 mm (erlaubt 15) beim 2,5-%-Quantil des Niederschlags für 6,5–9 ka, sonst höchstens 3,5 mm.
-- **Offen:** dauerhafte Ablage für Cloud-Ergebnisse; sie gehen bisher mit der Sitzung verloren.
+- **Fertig:** Ablage für Ergebnisse im privaten Daten-Repo (`ergebnis_sichern.py`, Ordner `ergebnisse/`; Ablauf für Cloud-Sitzungen in dessen
+  `CLAUDE.md`). Aus der Cloud getestet: Beide Hauptläufe (Commit `19ea0e5`) liegen dort auf dem Sitzungs-Branch, noch nicht auf `main`.
+- **Offen:** ob Cloud-Sitzungen Ergebnisse direkt auf `main` des Daten-Repos ablegen dürfen (Entscheidung des Nutzers).
 - **Wartet auf den Autor:** Freigabe der Rohdaten von Birkat Ram für das öffentliche Repo (bisher nur lokal und im privaten Daten-Repo), Zuordnung der Pollentypen
   ([Entwurf](../../data/taxa/zuordnung_birkat_ram.toml)), Klimaanker (588 mm im Umkreis oder 1042 mm am See).
 - **Nicht begonnen:** Totes Meer, Anzeige in der App.
