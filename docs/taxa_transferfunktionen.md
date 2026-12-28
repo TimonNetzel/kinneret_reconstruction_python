@@ -31,6 +31,8 @@ python tools/taxa_quellen_vergleich.py     # Quellen auf denselben Pollenproben 
 | `gbif` | [GBIF](https://www.gbif.org)-Kartenkacheln, Abruf 28.12.2026 | mindestens ein Fund / kein Fund bei mindestens 20 Gefäßpflanzenfunden in der Zelle |
 | `empd2` | Moderne Pollenproben, [EMPD2](https://doi.org/10.1594/PANGAEA.909130), CC BY 4.0 | Anteil an der Landpflanzensumme ab bzw. unter dem Mindestanteil |
 
+Alternativ mit Wintertemperatur: `taxa-tf --temperatur djf` ([Vergleich](temperaturgroesse.md)).
+
 Klima für alle: `cru_tann_europe.nc`, `cru_pann_europe.nc` (CRU 1961–1990) aus demselben Ordner in `diss`. Karten und
 EMPD2 sind per SHA256 gebunden, GBIF ändert sich laufend. Die Rohdaten bleiben lokal, weil dieses Repo öffentlich ist
 (Atlaskarten, GBIF-Funde teils CC BY-NC); eingecheckt sind nur die angepassten Funktionen.

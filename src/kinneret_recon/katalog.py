@@ -30,7 +30,7 @@ LAUFZEIT_FELDER = ("sampler.sample_length", "sampler.burn_in", "sampler.thin", "
 # Felder ohne Einfluss auf die Ergebnisse
 NEUTRALE_FELDER = ("output_dir", "plots", "report", "postprocess.n_threads")
 # Spaeter hinzugekommene Felder: gehen nur ein, wenn sie von der Voreinstellung abweichen (alte Fingerabdruecke bleiben)
-ZUSATZFELDER = ("modell", "taxa_tf", "taxa_tf_sha256", "taxa", "taxa_mindestanteil", "taxa_ohne", "use_ap",
+ZUSATZFELDER = ("modell", "taxa_tf", "taxa_tf_sha256", "taxa_temperatur", "taxa", "taxa_mindestanteil", "taxa_ohne", "use_ap",
                 "referenzen")
 # Prior des rezenten Klimas: None bedeutet "aus den Eingangsdaten" (inputs.recent_climate in dieser Reihenfolge)
 RECENT_FELDER = ("sampler.recent_temp_mean", "sampler.recent_temp_sd", "sampler.recent_pann_mean",

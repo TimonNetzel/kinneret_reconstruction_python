@@ -16,6 +16,9 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
   28.12.2026 entschieden: kalibriert wird an Soreq und Medstack, die Baumpollenkurve dient nur zum Vergleich. Simulationsprüfung bestanden,
   alte Ketten bitgleich. **Befund:** vor 2 ka eher feuchter als danach, aber nicht gesichert; die Baumpollen widersprechen. Keine geprüfte
   Fossilrekonstruktion.
+- **Fertig:** Vergleich Jahres-/Wintertemperatur ([Bericht](../temperaturgroesse.md)). Die Temperaturgröße ändert den Niederschlagsverlauf des
+  Taxon-Modells kaum; der Unterschied zum Biom-Modell kommt von der Vergleichsreihe und vom Biom-Modell selbst.
+- **Idee, nicht begonnen:** pflanzenverfügbares Wasser (α oder P/PET) statt Jahresniederschlag; braucht europaweite PET-Daten.
 - **Nicht begonnen:** weitere Standorte, Anzeige in der App.
 
 ## Früherer Stand

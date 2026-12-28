@@ -21,7 +21,10 @@ QUELLEN = {
     "taxa_distribution_ww.rdata": "89a5e35906e2bd50ae5c85881269aecc59992f91744c6f879cc481e7ff875073",
     "cru_tann_europe.nc": "3f794e1f81a90ac19962959acf7114917df5a2a635664b72c617277850762a9b",
     "cru_pann_europe.nc": "38eb08cb9683e8053b4561b5190351e2761d94c6cee99d6af8983202b3719ea4",
+    "cru_winter_temp_europe.nc": "dbc20423e470f3c088056a2b81fab39519d69cb49d4c8180e71d1b8bb89aaf97",
 }
+# Temperaturgroesse der Transferfunktionen -> (Name im Modell, Quelldatei); beide CRU TS 4.00, Mittel 1961-1990
+TEMPERATUREN = {"ann": ("T_ANN", "cru_tann_europe.nc"), "djf": ("T_DJF", "cru_winter_temp_europe.nc")}
 N_LON, N_LAT, N_EBENEN = 720, 360, 283
 # Karten, deren Vorkommen ganz in diesem Kasten liegen (Zellmitten lat_min, lat_max, lon_min, lon_max), decken nur
 # die Levante ab: ausserhalb bedeutet 0 "nicht kartiert", nicht "fehlt"
@@ -33,7 +36,7 @@ class Karten:
     """Eine Zeile je Landzelle mit Klima."""
     lat: np.ndarray
     lon: np.ndarray
-    temp: np.ndarray  # T_ANN 1961-1990 [Grad C]
+    temp: np.ndarray  # T_ANN oder T_DJF 1961-1990 [Grad C], siehe lade
     pann: np.ndarray  # P_ANN 1961-1990 [mm]
     namen: np.ndarray  # (283,), Reihenfolge der Quelle; Namen sind nicht eindeutig
     vorkommen: np.ndarray  # (Zellen, 283) bool
@@ -123,30 +126,40 @@ def einlesen(diss: str | Path, ziel: str | Path = KARTEN_DATEI) -> Path:
             raise ValueError(f"{name}: Pruefsumme weicht vom geprueften Stand ab")
     lat, lon, t, bt = _nc(ordner / "cru_tann_europe.nc", "tmp")
     lat_p, lon_p, p, bp = _nc(ordner / "cru_pann_europe.nc", "pre")
+    lat_w, lon_w, w, bw = _nc(ordner / "cru_winter_temp_europe.nc", "tmp")
     # Tage seit 1.1.1900: 22295 = 15.1.1961, 33221 = 16.12.1990 (Monatsmitten)
-    if not (np.array_equal(lat, lat_p) and np.array_equal(lon, lon_p) and list(bt) == list(bp) == [22295.0, 33221.0]):
-        raise ValueError("T- und P-Datei passen nicht zusammen oder decken nicht 1961-1990 ab")
+    if not (all(np.array_equal(lat, x) for x in (lat_p, lat_w)) and all(np.array_equal(lon, x) for x in (lon_p, lon_w))
+            and list(bt) == list(bp) == list(bw) == [22295.0, 33221.0]):
+        raise ValueError("T- und P-Dateien passen nicht zusammen oder decken nicht 1961-1990 ab")
     karten, namen = lies_rdata_karten(ordner / "taxa_distribution_ww.rdata")
     glat, glon = -89.75 + 0.5 * np.arange(N_LAT), -179.75 + 0.5 * np.arange(N_LON)
     i, j = np.searchsorted(glat, lat), np.searchsorted(glon, lon)
     if not (np.allclose(glat[i], lat) and np.allclose(glon[j], lon)):
         raise ValueError("Klima- und Kartenraster passen nicht zusammen")
     fenster = karten[:, i][:, :, j]
-    ok = np.isfinite(t) & np.isfinite(p) & (fenster[0] >= 0)
+    ok = np.isfinite(t) & np.isfinite(p) & np.isfinite(w) & (fenster[0] >= 0)
     if (fenster[:, ok] < 0).any():
         raise ValueError("Karten mit unterschiedlicher Landmaske")
     la, lo = np.meshgrid(lat, lon, indexing="ij")
     ziel = Path(ziel)
     ziel.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
-        ziel, lat=la[ok], lon=lo[ok], temp=t[ok], pann=p[ok], namen=np.array(namen),
+        ziel, lat=la[ok], lon=lo[ok], temp=t[ok], temp_djf=w[ok], pann=p[ok], namen=np.array(namen),
         vorkommen=np.packbits(fenster[:, ok].T == 1, axis=1),
         zellen_global=(karten == 1).sum(axis=(1, 2)),
         teilkarte=np.array([ist_teilkarte(k == 1, glat, glon) for k in karten]))
     return ziel
 
 
-def lade(pfad: str | Path = KARTEN_DATEI) -> Karten:
+def lade(pfad: str | Path = KARTEN_DATEI, temperatur: str = "ann") -> Karten:
+    """temperatur: "ann" (Jahresmittel) oder "djf" (Mittel Dezember-Februar) als ``temp``."""
     d = dict(np.load(pfad))
+    djf = d.pop("temp_djf", None)
+    if temperatur == "djf":
+        if djf is None:
+            raise ValueError(f"{pfad} enthaelt keine Wintertemperatur: kinneret-recon taxa-karten <Ordner diss> erneut ausfuehren")
+        d["temp"] = djf
+    elif temperatur != "ann":
+        raise ValueError(f"unbekannte Temperaturgroesse {temperatur!r}, erlaubt: {', '.join(TEMPERATUREN)}")
     d["vorkommen"] = np.unpackbits(d["vorkommen"], axis=1, count=len(d["namen"])).astype(bool)
     return Karten(**d)

@@ -55,7 +55,7 @@ class Setup:
 
     @property
     def temp_name(self) -> str:
-        return "T_DJF" if self.taxa_tf is None else "T_ANN"
+        return "T_DJF" if self.taxa_tf is None else self.taxa_tf.temp_name
 
     @property
     def num_taxa(self) -> int:

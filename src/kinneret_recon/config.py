@@ -97,10 +97,11 @@ class SamplerConfig:
     use_tf_likelihood: bool = True
     use_taxa_prior: bool = True
     # Modell: "biom" (Paper: Klimawerte je Biom, neuronales Netz, T_DJF) oder "taxa" (Klimawerte je Pollentyp aus
-    # eigenen Transferfunktionen, T_ANN; docs/plan_multiproxy.md, M1). Die folgenden Felder gelten nur fuer "taxa" und
-    # gehen nur in den Fingerabdruck ein, wenn sie von der Voreinstellung abweichen (katalog.ZUSATZFELDER).
+    # eigenen Transferfunktionen, T_ANN oder T_DJF; docs/plan_multiproxy.md, M1). Die folgenden Felder gelten nur fuer
+    # "taxa" und gehen nur in den Fingerabdruck ein, wenn sie von der Voreinstellung abweichen (katalog.ZUSATZFELDER).
     modell: str = "biom"
     taxa_tf: str = "data/taxa/transferfunktionen.npz"  # relativ zum Projektverzeichnis
+    taxa_temperatur: str = "ann"  # Temperaturgroesse: "ann" (T_ANN) oder "djf" (T_DJF); muss zu taxa_tf passen
     taxa_tf_sha256: str = ""  # Pruefsumme der Datei; gesetzt: wird beim Laden verlangt
     taxa: tuple[str, ...] = ()  # genau diese Taxa; leer: Vorauswahl nach den beiden folgenden Feldern
     taxa_mindestanteil: float = 0.005  # mittlerer Anteil an der Pollensumme
@@ -153,7 +154,7 @@ class Config:
             if sd.get(k) == AUS_DATEN:
                 sd[k] = None
         if sd.get("modell") == "taxa":
-            sd = {**CRU_PRIOR_50KM_TANN, **sd}
+            sd = {**(CRU_PRIOR_50KM if sd.get("taxa_temperatur") == "djf" else CRU_PRIOR_50KM_TANN), **sd}
         sampler = SamplerConfig(**sd)
         post = PostprocessConfig(**d.pop("postprocess", {}))
         cfg = cls(sampler=sampler, postprocess=post, **d)
@@ -174,9 +175,12 @@ class Config:
         if s.modell == "taxa":
             if s.kernel == "legacy":
                 raise ValueError("modell = 'taxa' gibt es nur fuer kernel = 'corrected'")
-            if s.recent_temp_mean in (None, CRU_PRIOR_50KM["recent_temp_mean"]):
-                raise ValueError("modell = 'taxa' rechnet mit T_ANN: recent_temp_mean/_sd als Jahresmittel angeben "
-                                 "(config.CRU_PRIOR_50KM_TANN)")
+            if s.taxa_temperatur not in ("ann", "djf"):
+                raise ValueError("sampler.taxa_temperatur muss 'ann' oder 'djf' sein")
+            falsch = CRU_PRIOR_50KM if s.taxa_temperatur == "ann" else CRU_PRIOR_50KM_TANN
+            if s.recent_temp_mean in (None, falsch["recent_temp_mean"]):
+                raise ValueError(f"modell = 'taxa' mit taxa_temperatur = '{s.taxa_temperatur}': recent_temp_mean/_sd fuer "
+                                 "dieselbe Temperaturgroesse angeben (config.CRU_PRIOR_50KM bzw. CRU_PRIOR_50KM_TANN)")
             if not 0 <= s.taxa_mindestanteil < 1:
                 raise ValueError("sampler.taxa_mindestanteil muss in [0, 1) liegen")
         if s.referenzen and s.kernel == "legacy":

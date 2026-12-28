@@ -1,5 +1,6 @@
-"""Transferfunktionen je Pollentyp: Pr(Pollentyp kommt vor | T_ANN, P_ANN), docs/taxa_transferfunktionen.md.
+"""Transferfunktionen je Pollentyp: Pr(Pollentyp kommt vor | T, P_ANN), docs/taxa_transferfunktionen.md.
 
+T ist das Jahresmittel T_ANN (Standard) oder das Wintermittel T_DJF (``Dateien.temperatur``).
 Trainiert wird je Pollentyp auf einer von drei Quellen, festgelegt in ``data/taxa/zuordnung_<standort>.toml``:
 Verbreitungskarten der Dissertation (``karten``, taxa_karten.py), GBIF-Funde (``gbif``, gbif.py) oder moderne
 Pollenproben (``empd2``, pollenproben.py). Mehrere Karten oder Arten werden vereinigt, Pollenanteile addiert.
@@ -23,14 +24,15 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.special import expit
 
-from .taxa_karten import Karten
+from .taxa_karten import TEMPERATUREN, Karten
 
 MODELL_DATEI = Path("data/taxa/transferfunktionen.npz")
 VERFAHREN = ("glm", "nnet")
 N_FOLDS, BLOCK_GRAD, PUFFER_KM = 5, 10.0, 100.0
 MIN_POS_JE_FOLD, MIN_FOLDS = 5, 3  # darunter ist die raeumliche Pruefung nicht aussagekraeftig
 N_HIDDEN, DECAY, N_STARTS = 6, 0.015, 2
-RASTER_T = np.linspace(-15.0, 35.0, 101)  # Klimaraster der Transferfunktionen
+RASTER_T = np.linspace(-15.0, 35.0, 101)  # Klimaraster der Transferfunktionen, T_ANN
+RASTER_T_DJF = np.linspace(-32.0, 28.0, 121)  # dasselbe fuer T_DJF, gleiche Schrittweite
 RASTER_P = np.linspace(5.0, 2505.0, 101)
 _EPS = 1e-12
 
@@ -288,6 +290,11 @@ class Dateien:
     karten: str
     gbif: str
     empd2: str
+    temperatur: str = "ann"  # taxa_karten.TEMPERATUREN
+
+    @property
+    def raster_t(self) -> np.ndarray:
+        return RASTER_T if self.temperatur == "ann" else RASTER_T_DJF
 
 
 _DATEIEN: Dateien | None = None
@@ -297,7 +304,7 @@ _TD: dict[str, Trainingsdaten] = {}
 def lade_quelle(d: Dateien, quelle: str) -> Trainingsdaten:
     from . import gbif, pollenproben, taxa_karten
 
-    k = taxa_karten.lade(d.karten)
+    k = taxa_karten.lade(d.karten, d.temperatur)
     if quelle == "karten":
         return Trainingsdaten.aus(k)
     klima = (k.temp, k.pann)
@@ -325,7 +332,8 @@ def _aufgabe(a) -> dict:
     td = _td(auswahl.quelle)
     y = td.maske(auswahl)
     par = td.anpassen(verfahren, y)
-    q = quantile(raster(verfahren, par, td.norm))
+    rt = _DATEIEN.raster_t
+    q = quantile(raster(verfahren, par, td.norm, rt), temp=rt)
     d = dict(pollentyp=name, quelle=auswahl.quelle, karten=str(auswahl), variante=variante, verfahren=verfahren,
              vorkommen=int(y.sum()))
     d.update(bewerten(td, verfahren, y))
@@ -365,19 +373,22 @@ def rechne(dateien: Dateien, typen: list[Pollentyp], verfahren=VERFAHREN, jobs: 
         return norm, list(ex.map(_aufgabe, aufgaben)), zustand
 
 
-def speichere(pfad: str | Path, norm: Normierung, zeilen: list[dict], verfahren: str) -> None:
+def speichere(pfad: str | Path, norm: Normierung, zeilen: list[dict], verfahren: str, temperatur: str = "ann") -> None:
     """Transferfunktionen der Hauptzuordnung (variante 0) eines Verfahrens: log L auf dem Klimaraster + Parameter."""
     from .pollenproben import EMPD2_SHA256
     from .taxa_karten import QUELLEN as KARTEN_QUELLEN
 
     z = [d for d in zeilen if d["variante"] == 0 and d["verfahren"] == verfahren]
     n = norm
+    rt = RASTER_T if temperatur == "ann" else RASTER_T_DJF
+    t_name, t_datei = TEMPERATUREN[temperatur]
+    andere = {d for _, d in TEMPERATUREN.values()} - {t_datei}
     np.savez_compressed(
         pfad, pollentyp=np.array([d["pollentyp"] for d in z]), karten=np.array([d["karten"] for d in z]),
         quelle=np.array([d["quelle"] for d in z]),
         brauchbar=np.array([brauchbar(d) for d in z]), verfahren=np.array(verfahren), parameter=np.stack([d["_parameter"] for d in z]),
-        normierung=np.array([n.t_mitte, n.t_sd, n.p_mitte, n.p_sd]), temp=RASTER_T, pann=RASTER_P,
-        log_l=np.stack([raster(verfahren, d["_parameter"], n) for d in z]).astype(np.float32),
-        klima=np.array("T_ANN [Grad C], P_ANN [mm/a], CRU 1961-1990"),
-        quellen=np.array([f"{k} sha256={v}" for k, v in KARTEN_QUELLEN.items()]
+        normierung=np.array([n.t_mitte, n.t_sd, n.p_mitte, n.p_sd]), temp=rt, pann=RASTER_P,
+        log_l=np.stack([raster(verfahren, d["_parameter"], n, rt) for d in z]).astype(np.float32),
+        klima=np.array(f"{t_name} [Grad C], P_ANN [mm/a], CRU 1961-1990"),
+        quellen=np.array([f"{k} sha256={v}" for k, v in KARTEN_QUELLEN.items() if k not in andere]
                          + [f"EMPD2.sqlite3 sha256={EMPD2_SHA256}", "GBIF-Kartenkacheln, https://www.gbif.org"]))

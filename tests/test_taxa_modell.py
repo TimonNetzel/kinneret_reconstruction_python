@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from kinneret_recon import _core, sampler
-from kinneret_recon.config import CRU_PRIOR_50KM_TANN, Config, SamplerConfig
+from kinneret_recon.config import CRU_PRIOR_50KM, CRU_PRIOR_50KM_TANN, Config, SamplerConfig
 from kinneret_recon.data import CULTIVATED_TAXA, load_inputs
 from kinneret_recon.katalog import ZUSATZFELDER, flache_einstellungen
 from kinneret_recon.model import build_setup
@@ -49,6 +49,21 @@ def test_vorauswahl(inputs, setup):
 def test_falsche_auswahl(inputs, kw):
     with pytest.raises(ValueError):
         build_setup(inputs, cfg(**kw), ROOT)
+
+
+def test_wintertemperatur(inputs):
+    """Transferfunktion, Anker und Beschriftung muessen dieselbe Temperaturgroesse meinen."""
+    djf = dict(taxa_temperatur="djf", taxa_tf="data/taxa/transferfunktionen_djf.npz")
+    s = build_setup(inputs, cfg(**djf, **CRU_PRIOR_50KM), ROOT)
+    assert s.temp_name == "T_DJF" and s.temp_mean == CRU_PRIOR_50KM["recent_temp_mean"]
+    for falsch in (dict(taxa_temperatur="djf"), dict(taxa_tf=djf["taxa_tf"])):  # Datei passt nicht zur Angabe
+        with pytest.raises(ValueError, match="gilt fuer"):
+            build_setup(inputs, cfg(**{**falsch, **CRU_PRIOR_50KM, "recent_temp_mean": 11.0}), ROOT)
+    c = Config.from_dict({"sampler": dict(modell="taxa", **djf)})  # Anker folgt der Temperaturgroesse
+    assert c.sampler.recent_temp_mean == CRU_PRIOR_50KM["recent_temp_mean"]
+    for t, anker in (("djf", CRU_PRIOR_50KM_TANN), ("ann", CRU_PRIOR_50KM), ("jja", CRU_PRIOR_50KM_TANN)):
+        with pytest.raises(ValueError, match="taxa_temperatur"):
+            Config.from_dict({"sampler": dict(modell="taxa", taxa_temperatur=t, **anker)})
 
 
 def test_zielverteilung(setup):

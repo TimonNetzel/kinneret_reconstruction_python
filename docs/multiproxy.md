@@ -80,6 +80,7 @@ Zahlen: [Simulation](../reference/vergleiche/multiproxy/simulation.csv), [Varian
   erwarteter Richtung −0,23, mit der Datei von 2003 −0,63; nur 11 Punkte). Erst wenn Soreq um 500 bis 750 Jahre jünger wäre, liefen sie
   parallel (0,7 bis 0,8). Das ist aus elf Punkten nachträglich ausgesucht und kein Beleg für einen Altersfehler.
 - **Auch der Standard v3 (Biom-Modell) zeigt den umgekehrten Verlauf** (Korrelation der Mediane −0,58). Er ist an allen Baumpollen kalibriert.
+  An der Wintertemperatur, mit der v3 rechnet, liegt das nicht ([Vergleich](temperaturgroesse.md)).
 
 **Warum die Baumpollen keine Referenz mehr sind:** Sie stammen aus denselben Proben wie die Pollentypen und prüfen sie deshalb nicht
 unabhängig. Die Entscheidung fiel nach dem ersten Lauf, also in Kenntnis des Widerspruchs. Sie löst ihn nicht auf: Der Wald könnte

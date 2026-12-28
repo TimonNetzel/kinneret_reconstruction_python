@@ -1,7 +1,7 @@
 """Taxon-Modell (sampler.modell = "taxa", docs/plan_multiproxy.md, M1): jedes Taxon hat eigene Klimawerte.
 
 Rekonstruktion je Alter a: x_a = Summe_k p_ak c_k mit p_ak = s_ak w_k / Summe_j s_aj w_j (s: Pollenanteil, w: Gewicht).
-Prior der Klimawerte c_k = (T_ANN, P_ANN): Transferfunktion des Taxons im Kasten aus ihren Quantilen tf_bound_probs.
+Prior der Klimawerte c_k = (T_ANN oder T_DJF, P_ANN): Transferfunktion des Taxons im Kasten aus ihren Quantilen tf_bound_probs.
 Rechnerisch ist das der Biom-Fall mit einer Gruppe je Taxon (Zuordnung = Einheitsmatrix); Sampler und Auswertung sind
 deshalb gemeinsam. Hier stehen die Vorauswahl der Taxa, das Setup sowie die eigenen Abbildungen und der Bericht."""
 
@@ -15,6 +15,7 @@ import numpy as np
 
 from .config import SamplerConfig
 from .data import Inputs
+from .taxa_karten import TEMPERATUREN
 
 
 def tf_hash(pfad: str | Path) -> str:
@@ -27,8 +28,9 @@ class TaxaTf:
 
     namen: tuple[str, ...]
     log_l: np.ndarray  # (K, n_P, n_T): log Pr(Taxon kommt vor | T, P)
-    temp: np.ndarray  # T_ANN-Raster [°C]
+    temp: np.ndarray  # T-Raster [°C]
     pann: np.ndarray  # P_ANN-Raster [mm]
+    temp_name: str = "T_ANN"  # oder "T_DJF"
 
     def __post_init__(self):
         for x in (self.temp, self.pann):
@@ -75,10 +77,13 @@ def lade_taxa(inp: Inputs, cfg: SamplerConfig, root: Path | None = None) -> tupl
     if cfg.taxa_tf_sha256 and tf_hash(pfad) != cfg.taxa_tf_sha256:
         raise ValueError(f"{pfad}: Pruefsumme weicht von sampler.taxa_tf_sha256 ab (andere Transferfunktionen)")
     with np.load(pfad) as d:
+        t_name = str(d["klima"]).split()[0]
+        if t_name != TEMPERATUREN[cfg.taxa_temperatur][0]:
+            raise ValueError(f"{pfad} gilt fuer {t_name}, sampler.taxa_temperatur ist '{cfg.taxa_temperatur}'")
         alle = [str(n) for n in d["pollentyp"]]
         namen = waehle_taxa(inp, cfg, alle, d["brauchbar"])
         tf = TaxaTf(tuple(namen), d["log_l"][[alle.index(n) for n in namen]].astype(float), d["temp"].astype(float),
-                    d["pann"].astype(float))
+                    d["pann"].astype(float), t_name)
     i = [list(inp.taxa_names).index(n) for n in namen]
     return replace(inp, taxa_counts_depth=inp.taxa_counts_depth[:, i], taxa_names=inp.taxa_names[i],
                    biomes_assign=np.eye(len(i)), temp_range=tf.temp, pann_range=tf.pann), tf

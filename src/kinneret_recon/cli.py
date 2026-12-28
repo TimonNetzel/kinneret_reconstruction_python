@@ -408,6 +408,7 @@ def cmd_taxa_tf(a: argparse.Namespace) -> int:
     from . import taxa_tf as tf
     from .pollenproben import EMPD2_URL
 
+    a.output = a.output or f"data/taxa/transferfunktionen{'' if a.temperatur == 'ann' else '_djf'}.npz"
     typen = tf.lade_zuordnung(a.zuordnung)
     genutzt = {"karten"} | {x.quelle for t in typen for x in (t.auswahl, *t.alternativen)}
     hilfe = dict(karten="kinneret-recon taxa-karten <Ordner diss>", gbif="kinneret-recon taxa-gbif",
@@ -416,7 +417,7 @@ def cmd_taxa_tf(a: argparse.Namespace) -> int:
         if q in genutzt and not Path(getattr(a, q)).is_file():
             raise SystemExit(f"{getattr(a, q)} fehlt: {hilfe[q]}")
     verfahren = tf.VERFAHREN if a.vergleich else (a.verfahren,)
-    norm, zeilen, zustand = tf.rechne(tf.Dateien(a.karten, a.gbif, a.empd2), typen, verfahren, jobs=a.jobs)
+    norm, zeilen, zustand = tf.rechne(tf.Dateien(a.karten, a.gbif, a.empd2, a.temperatur), typen, verfahren, jobs=a.jobs)
     haupt = [d for d in zeilen if d["variante"] == 0]
     for v in verfahren:
         m = {k: np.mean([d[k] for d in haupt if d["verfahren"] == v]) for k in ("auc", "bss", "lss")}
@@ -434,7 +435,7 @@ def cmd_taxa_tf(a: argparse.Namespace) -> int:
             if zustand[t.name] != "ok":
                 f.write(f"{t.name},{t.auswahl.quelle},{t.auswahl}," + "," * (len(spalten) - 3) + f"{zustand[t.name]},"
                         f"{'ja' if t.bestaetigt else 'nein'}\n")
-    tf.speichere(a.output, norm, zeilen, a.verfahren)
+    tf.speichere(a.output, norm, zeilen, a.verfahren, a.temperatur)
     for d in haupt:
         if d["verfahren"] == a.verfahren:
             print(f"  {d['pollentyp']:27s} {d['quelle']:6s} {d['vorkommen']:5d} Vorkommen  AUC {d['auc']:.2f}  Brier-Gewinn {d['bss']:5.2f}  "
@@ -593,7 +594,9 @@ def main(argv=None) -> int:
     tt.add_argument("--karten", default="_local_data/taxa_karten.npz")
     tt.add_argument("--gbif", default="_local_data/gbif_karten.npz")
     tt.add_argument("--empd2", default="_local_data/empd2/empd2.sqlite3")
-    tt.add_argument("-o", "--output", default="data/taxa/transferfunktionen.npz")
+    tt.add_argument("--temperatur", choices=("ann", "djf"), default="ann",
+                    help="Jahresmittel (ann) oder Mittel Dezember bis Februar (djf)")
+    tt.add_argument("-o", "--output", help="Standard: data/taxa/transferfunktionen.npz bzw. transferfunktionen_djf.npz")
     tt.add_argument("--verfahren", choices=("glm", "nnet"), default="glm", help="gespeichertes Verfahren")
     tt.add_argument("--vergleich", action="store_true", help="beide Verfahren bewerten (langsamer)")
     tt.add_argument("-j", "--jobs", type=int, default=4)

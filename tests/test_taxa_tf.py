@@ -195,8 +195,11 @@ def test_zuordnung_deckt_alle_kinneret_taxa_ab():
     assert {t.name for t in tf.lade_zuordnung(ZUORDNUNG)} == set(kern)
 
 
-def test_gespeicherte_transferfunktionen():
-    d = np.load(MODELL)
+@pytest.mark.parametrize("datei, klima", [(MODELL, "T_ANN"), (MODELL.with_name("transferfunktionen_djf.npz"), "T_DJF")])
+def test_gespeicherte_transferfunktionen(datei, klima):
+    d = np.load(datei)
+    assert str(d["klima"]).startswith(klima + " ")
+    assert sum(x.startswith("cru_") for x in d["quellen"]) == 2  # nur die benutzte Temperaturdatei und P
     typen = {t.name: (str(t.auswahl), t.auswahl.quelle) for t in tf.lade_zuordnung(ZUORDNUNG)}
     assert [typen[n] for n in d["pollentyp"]] == list(zip(d["karten"], d["quelle"]))  # passt zur aktuellen Zuordnung
     norm = tf.Normierung(*d["normierung"])
@@ -204,3 +207,18 @@ def test_gespeicherte_transferfunktionen():
         soll = tf.raster(str(d["verfahren"]), p, norm, d["temp"], d["pann"])
         np.testing.assert_allclose(l, soll, rtol=1e-5, atol=1e-6)
         assert np.isfinite(l).all() and (l <= 0).all()
+
+
+def test_temperaturgroesse_beim_laden(tmp_path):
+    felder = dict(lat=np.zeros(2), lon=np.zeros(2), temp=np.array([10.0, 20.0]), pann=np.ones(2), namen=np.array(["A"]),
+                  vorkommen=np.packbits(np.array([[True], [False]]), axis=1), zellen_global=np.ones(1),
+                  teilkarte=np.zeros(1, bool))
+    np.savez(tmp_path / "alt.npz", **felder)
+    np.savez(tmp_path / "neu.npz", temp_djf=np.array([1.0, 2.0]), **felder)
+    np.testing.assert_array_equal(tk.lade(tmp_path / "alt.npz").temp, [10, 20])
+    np.testing.assert_array_equal(tk.lade(tmp_path / "neu.npz").temp, [10, 20])
+    np.testing.assert_array_equal(tk.lade(tmp_path / "neu.npz", "djf").temp, [1, 2])
+    with pytest.raises(ValueError, match="keine Wintertemperatur"):
+        tk.lade(tmp_path / "alt.npz", "djf")
+    with pytest.raises(ValueError, match="unbekannte"):
+        tk.lade(tmp_path / "neu.npz", "jja")
