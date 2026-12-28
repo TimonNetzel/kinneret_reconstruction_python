@@ -27,6 +27,19 @@ static py::array_t<T> to_array(const vector<T>& v, std::vector<py::ssize_t> shap
     return a;
 }
 
+static kr::Reference make_reference(py::dict d) {
+    kr::Reference r;
+    r.pann = d["pann"].cast<bool>();
+    r.sign = d["sign"].cast<double>();
+    r.y = to_vec<double>(d["y"].cast<darr>());
+    r.gap = to_vec<double>(d["gap"].cast<darr>());
+    r.from = to_vec<int64_t>(d["from"].cast<larr>());
+    r.to = to_vec<int64_t>(d["to"].cast<larr>());
+    r.rho_a = d["rho_a"].cast<double>();
+    r.rho_b = d["rho_b"].cast<double>();
+    return r;
+}
+
 static kr::Model make_model(py::dict d) {
     kr::Model m;
     darr spectrum = d["spectrum"].cast<darr>();
@@ -63,6 +76,8 @@ static kr::Model make_model(py::dict d) {
     if (d.contains("tf_mu")) m.tf_mu = to_vec<double>(d["tf_mu"].cast<darr>());
     if (d.contains("tf_sigma")) m.tf_sigma = to_vec<double>(d["tf_sigma"].cast<darr>());
     if (d.contains("ap_mask")) m.ap_mask = to_vec<double>(d["ap_mask"].cast<darr>());
+    if (d.contains("refs"))
+        for (py::handle h : d["refs"]) m.refs.push_back(make_reference(h.cast<py::dict>()));
     m.beta_s1 = d["beta_shape1"].cast<double>();
     m.beta_s2 = d["beta_shape2"].cast<double>();
     m.temp_mean = d["temp_mean"].cast<double>();
@@ -118,6 +133,7 @@ static py::dict run_chain(py::dict model, py::dict options, darr init_w, darr in
     r["alpha"] = to_array(out.alpha, {n});
     r["n_accepted"] = to_array(out.n_accepted, {n});
     r["n_accepted_c"] = to_array(out.n_accepted_c, {n});
+    r["ref_par"] = to_array(out.ref_par, {n, static_cast<py::ssize_t>(m.refs.size()), 3});
     r["min_log_weight"] = out.min_log_weight;
     r["final_step_z"] = out.final_step_z;
     r["final_tf_scale"] = out.final_tf_scale;
@@ -135,6 +151,13 @@ static py::dict evaluate_state(py::dict model, py::dict options, darr w, darr c)
     r["recent_temp"] = st.t0;
     r["recent_pann"] = st.p0;
     return r;
+}
+
+// Likelihood einer Vergleichsreihe fuer eine Rekonstruktion x je Alter (fuer Tests)
+static double reference_log_lik(py::dict ref, darr x, double rho, double phi, double log_tau) {
+    const kr::Reference r = make_reference(ref);
+    vector<double> z;
+    return r.standardize(to_vec<double>(x), z) ? r.log_lik(z, rho, phi, log_tau) : -std::numeric_limits<double>::infinity();
 }
 
 static darr biome_ratios(py::dict model, darr w) {
@@ -245,6 +268,8 @@ PYBIND11_MODULE(_core, m) {
           py::arg("init_expl_variance"), py::arg("init_recent_temp"), py::arg("init_recent_pann"),
           py::arg("seed_samples"), py::arg("keep"));
     m.def("evaluate_state", &evaluate_state, py::arg("model"), py::arg("options"), py::arg("w"), py::arg("c"));
+    m.def("reference_log_lik", &reference_log_lik, py::arg("ref"), py::arg("x"), py::arg("rho"), py::arg("phi"),
+          py::arg("log_tau"));
     m.def("biome_ratios", &biome_ratios, py::arg("model"), py::arg("w"));
     m.def("nnet_probs", &nnet_probs, py::arg("model"), py::arg("temp_norm"), py::arg("pann_norm"));
     m.def("legacy_nnet_probs", &legacy_nnet_probs);

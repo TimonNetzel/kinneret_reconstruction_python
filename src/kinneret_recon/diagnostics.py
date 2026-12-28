@@ -88,7 +88,7 @@ def ess_tail(x: np.ndarray) -> float:
     return min(ess((xs <= q05).astype(float)), ess((xs <= q95).astype(float)))
 
 
-def parameter_table(post: Posterior, taxa_names, biome_labels) -> dict[str, np.ndarray]:
+def parameter_table(post: Posterior, taxa_names, biome_labels, reihen=()) -> dict[str, np.ndarray]:
     """Alle Groessen nach dem Burn-in mit Form (Ketten, Iterationen), benannt."""
     m = post.post_mask
     B = len(biome_labels)
@@ -101,13 +101,16 @@ def parameter_table(post: Posterior, taxa_names, biome_labels) -> dict[str, np.n
         out[f"P_{lab}"] = post.tf_sample[:, m, B + b]
     for k, name in enumerate(taxa_names):
         out[f"w[{name}]"] = post.taxa_weights[:, m, k]
+    if post.ref_par is not None and np.ptp(post.ref_par) > 0:
+        for r, name in enumerate(reihen):
+            out.update({f"{p}[{name}]": post.ref_par[:, m, r, j] for j, p in enumerate(("rho", "phi", "tau"))})
     return {k: v for k, v in out.items() if np.all(np.isfinite(v))}
 
 
-def summarize(post: Posterior, taxa_names, biome_labels) -> list[dict]:
+def summarize(post: Posterior, taxa_names, biome_labels, reihen=()) -> list[dict]:
     """Tabelle mit Mittelwert, Quantilen, R-hat und ESS je Groesse."""
     rows = []
-    for name, x in parameter_table(post, taxa_names, biome_labels).items():
+    for name, x in parameter_table(post, taxa_names, biome_labels, reihen).items():
         q = np.quantile(x, [0.025, 0.5, 0.975])
         rows.append(dict(
             parameter=name, mean=float(x.mean()), sd=float(x.std()), q2_5=float(q[0]), median=float(q[1]),

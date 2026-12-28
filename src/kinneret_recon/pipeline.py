@@ -20,6 +20,7 @@ from .katalog import ZUSATZFELDER
 from .model import Setup, build_setup
 from .postprocess import Results, postprocess
 from .sampler import Posterior
+from .referenzen import datei_hash
 from .taxa_modell import tf_hash
 
 
@@ -67,11 +68,17 @@ def write_toml(cfg: Config, path: Path) -> None:
                 vorgabe = dataclasses.asdict(SamplerConfig())
                 vals = {k: v for k, v in vals.items() if k not in ZUSATZFELDER or v != vorgabe[k]}
             lines.append(f"\n[{sec}]")
+            tabellen = {k: v for k, v in vals.items() if k == "referenzen"}  # Tabellenlisten nach den einfachen Werten
             for k, v in vals.items():
+                if k in tabellen:
+                    continue
                 if v is None and sec == "sampler" and k in CRU_PRIOR_50KM:
                     v = AUS_DATEN
                 if v is not None:
                     lines.append(f"{k} = {_toml_value(v)}")
+            for k, v in tabellen.items():
+                for eintrag in v:
+                    lines += [f"\n[[{sec}.{k}]]", *(f"{a} = {_toml_value(b)}" for a, b in eintrag.items())]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -119,6 +126,10 @@ def execute(cfg: Config, root: Path | None = None, log=print, reuse: Path | None
     if cfg.sampler.modell == "taxa" and not cfg.sampler.taxa_tf_sha256:  # im Ergebnis festhalten, womit gerechnet wurde
         cfg = dataclasses.replace(cfg, sampler=dataclasses.replace(
             cfg.sampler, taxa_tf_sha256=tf_hash(root / cfg.sampler.taxa_tf)))
+    if cfg.sampler.referenzen:
+        cfg = dataclasses.replace(cfg, sampler=dataclasses.replace(cfg.sampler, referenzen=tuple(
+            dataclasses.replace(r, sha256=datei_hash(root / r.datei)) if r.datei and not r.sha256 else r
+            for r in cfg.sampler.referenzen)))
     setup = build_setup(inputs, cfg.sampler, root)
     inputs_modell = setup.inputs  # im Taxon-Modell auf die gewaehlten Taxa beschraenkt
     timings["vorbereitung"] = time.perf_counter() - t
@@ -167,7 +178,8 @@ def execute(cfg: Config, root: Path | None = None, log=print, reuse: Path | None
     t = time.perf_counter()
     summary = diagnostics.summarize(
         post, list(inputs_modell.taxa_names),
-        BIOME_LABELS[: setup.num_biomes] if setup.taxa_tf is None else setup.taxa_tf.namen)
+        BIOME_LABELS[: setup.num_biomes] if setup.taxa_tf is None else setup.taxa_tf.namen,
+        [r.ref.name for r in setup.reihen])
     timings["diagnostik"] = time.perf_counter() - t
     write_csv(summary, outdir / "diagnostik.csv")
     bad = [r["parameter"] for r in summary if not (r["rhat"] <= 1.01 and r["ess_bulk"] >= 400)]

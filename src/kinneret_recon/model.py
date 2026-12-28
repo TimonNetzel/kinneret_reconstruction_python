@@ -12,6 +12,7 @@ from scipy.stats import gamma, norm
 from . import _core
 from .config import SamplerConfig
 from .data import ARBOREAL_TAXA, Inputs
+from .referenzen import Reihe, baue_reihen
 from .taxa_modell import TaxaTf, lade_taxa
 
 
@@ -49,6 +50,7 @@ class Setup:
     # nur Taxon-Modell: inputs ist auf die gewaehlten Taxa beschraenkt, biome_* gilt je Taxon
     taxa_tf: TaxaTf | None = None
     abdeckung: np.ndarray | None = None  # (n_age,) Anteil der gewaehlten Taxa an der Pollensumme
+    reihen: tuple[Reihe, ...] = ()  # Vergleichsreihen (cfg.referenzen)
 
     @property
     def temp_name(self) -> str:
@@ -89,6 +91,7 @@ class Setup:
             pann_rate=float(self.pann_rate),
             **({} if self.ap_mask is None else {"ap_mask": self.ap_mask}),
             **({} if self.taxa_tf is None else self.taxa_tf.core_model()),
+            **({"refs": [r.core() for r in self.reihen]} if self.reihen else {}),
         )
 
 
@@ -174,7 +177,7 @@ def gamma_moments_exact(mean: float, sd: float) -> tuple[float, float]:
 
 
 def build_setup(inp: Inputs, cfg: SamplerConfig, root: Path | None = None) -> Setup:
-    """root: Bezugsverzeichnis von cfg.taxa_tf (Standard: aktuelles Verzeichnis)."""
+    """root: Bezugsverzeichnis der Dateien in cfg (taxa_tf, referenzen; Standard: aktuelles Verzeichnis)."""
     alle, taxa_tf = inp, None
     if cfg.modell == "taxa":
         inp, taxa_tf = lade_taxa(alle, cfg, root)
@@ -269,4 +272,5 @@ def build_setup(inp: Inputs, cfg: SamplerConfig, root: Path | None = None) -> Se
         ap_mask=ap_mask,
         taxa_tf=taxa_tf,
         abdeckung=None if taxa_tf is None else spectrum_age.sum(axis=1),
+        reihen=baue_reihen(cfg.referenzen, inp.age, ap_age, root),
     )

@@ -269,6 +269,67 @@ struct TaxaTf {
     }
 };
 
+// Vergleichsreihe (docs/plan_multiproxy.md 2.3, Modell R2) an m Stuetzstellen mit der Klimagroesse v (T oder P):
+//   y_i = mu + tau * [ sigma * sqrt(rho) * z_i + sqrt(1 - rho) * e_i ],  e ~ AR(1), Varianz 1,
+//   corr(e_i, e_j) = phi^(|t_i - t_j| / Schritt)
+// z ist die Rekonstruktion an den Stuetzstellen (Mittel der Altersstufen von..bis), standardisiert ueber diese. Lage mu
+// und Skala tau der Reihe sind frei (flache Priors auf mu und log tau): Einheit und Spannweite der Reihe sagen nichts
+// ueber das Klima, und die Kalibrierung der uebrigen Groessen haengt nicht von ihnen ab. mu ist analytisch integriert.
+struct Reference {
+    bool pann = true;   // Klimagroesse: P oder T
+    double sign = 1.0;  // sigma
+    vector<double> y;   // Werte an den Stuetzstellen (vorab standardisiert)
+    vector<double> gap;  // Abstand zur vorigen Stuetzstelle in Schritten (gap[0] unbenutzt)
+    vector<int64_t> from, to;  // Altersstufen [from, to) je Stuetzstelle
+    double rho_a = 3, rho_b = 3;  // rho ~ Beta(rho_a, rho_b); phi ~ U(0, 1)
+
+    // standardisierte Rekonstruktion an den Stuetzstellen; false, wenn sie konstant ist
+    bool standardize(const vector<double>& x, vector<double>& z) const {
+        const size_t m = y.size();
+        z.resize(m);
+        double mean = 0.0, var = 0.0;
+        for (size_t i = 0; i < m; ++i) {
+            double s = 0.0;
+            for (int64_t a = from[i]; a < to[i]; ++a) s += x[a];
+            mean += z[i] = s / static_cast<double>(to[i] - from[i]);
+        }
+        mean /= m;
+        for (double& v : z) {
+            v -= mean;
+            var += v * v;
+        }
+        if (!(var > 0.0)) return false;
+        const double f = 1.0 / std::sqrt(var / m);
+        for (double& v : z) v *= f;
+        return true;
+    }
+
+    // log p(y | z, rho, phi, tau), mu integriert, ohne von den Parametern unabhaengige Konstanten
+    double log_lik(const vector<double>& z, double rho, double phi, double log_tau) const {
+        const size_t m = y.size();
+        const double itau = std::exp(-log_tau), b = sign * std::sqrt(rho), log_phi = std::log(phi);
+        // r = y / tau - b z; Q = R(phi)^-1: Summen r'Qr, 1'Qr, 1'Q1 ueber die Innovationen
+        double r0 = y[0] * itau - b * z[0], rr = r0 * r0, r1 = r0, q11 = 1.0, ld = 0.0;
+        for (size_t i = 1; i < m; ++i) {
+            const double f = gap[i] == 1.0 ? phi : std::exp(gap[i] * log_phi), v = 1.0 - f * f;
+            const double r = y[i] * itau - b * z[i], u = r - f * r0, o = 1.0 - f;
+            rr += u * u / v;
+            r1 += u * o / v;
+            q11 += o * o / v;
+            ld += std::log(v);
+            r0 = r;
+        }
+        const double s2 = 1.0 - rho;
+        return -0.5 * (rr - r1 * r1 / q11) / s2 - 0.5 * ld - 0.5 * std::log(q11) -
+               static_cast<double>(m - 1) * (0.5 * std::log(s2) + log_tau);
+    }
+
+    // Prior-Dichte auf der Skala (logit rho, logit phi, log tau)
+    double log_prior(double rho, double phi) const {
+        return rho_a * std::log(rho) + rho_b * std::log1p(-rho) + std::log(phi) + std::log1p(-phi);
+    }
+};
+
 struct Model {
     // Kerndaten (zeilenweise): spectrum A x K, assign K x B, ap A
     int n_age = 0, n_taxa = 0, n_biomes = 0;
@@ -288,6 +349,8 @@ struct Model {
     vector<double> tf_mu, tf_sigma;  // Laenge 0 (nicht gesetzt) oder 2B
     // optionale Auswahl der Altersstufen fuer R2: Laenge 0 (alle) oder A, 1 = Alter geht in die Korrelation ein
     vector<double> ap_mask;
+    // weitere Vergleichsreihen (Modell R2); leer: nur R2 mit ap wie bisher
+    vector<Reference> refs;
 
     void check() const {
         const size_t A = n_age, K = n_taxa, B = n_biomes;
@@ -295,6 +358,14 @@ struct Model {
             tf_sd.size() != 2 * B || tf_lower.size() != 2 * B || tf_upper.size() != 2 * B || normal_params.size() != 4 ||
             (!ap_mask.empty() && ap_mask.size() != A))
             throw std::invalid_argument("inkonsistente Modelldimensionen");
+        for (const Reference& r : refs) {
+            const size_t m = r.y.size();
+            bool ok = m >= 3 && r.gap.size() == m && r.from.size() == m && r.to.size() == m &&
+                      std::fabs(r.sign) == 1.0 && r.rho_a > 0 && r.rho_b > 0;
+            for (size_t i = 0; ok && i < m; ++i)
+                ok = r.from[i] >= 0 && r.from[i] < r.to[i] && r.to[i] <= n_age && (i == 0 || r.gap[i] > 0);
+            if (!ok) throw std::invalid_argument("ungueltige Vergleichsreihe");
+        }
         if (taxa_tf.active()) {
             if (K != B || taxa_tf.n_t < 2 || taxa_tf.n_p < 2 || !(taxa_tf.dt > 0) || !(taxa_tf.dp > 0) ||
                 taxa_tf.log_l.size() != K * taxa_tf.n_t * taxa_tf.n_p)
@@ -338,8 +409,9 @@ struct Model {
     }
 
     // abgeleitete Groessen: R2 (P-Rekonstruktion vs. AP), T und P der juengsten Altersstufe
+    // rec_t, rec_p (falls gesetzt): Rekonstruktion je Alter
     void derived(const vector<double>& w, const vector<double>& c, vector<double>& ratios, double& r2, double& t0,
-                 double& p0) const {
+                 double& p0, vector<double>* rec_t = nullptr, vector<double>* rec_p = nullptr) const {
         biome_ratios(w, ratios);
         double sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, n = 0;
         t0 = p0 = 0.0;
@@ -352,6 +424,10 @@ struct Model {
             if (a == 0) {
                 t0 = rt;
                 p0 = rp;
+            }
+            if (rec_t) {
+                (*rec_t)[a] = rt;
+                (*rec_p)[a] = rp;
             }
             if (!ap_mask.empty() && ap_mask[a] == 0.0) continue;
             const double y = ap[a];
@@ -398,10 +474,14 @@ struct State {
     double log_alpha = 0.0;  // log der Dirichlet-Konzentration (nur fuer sample_alpha)
     double r2 = 0, t0 = 0, p0 = 0;
     double log_target = NEG_INF;
+    // je Vergleichsreihe: logit rho, logit phi, log tau (hintereinander), standardisierte Rekonstruktion, Likelihood
+    vector<double> ref_par, ref_ll;
+    vector<vector<double>> ref_z;
 };
 
 struct ChainOutput {
     vector<double> taxa_weights, tf_sample, expl_variance, recent_temp, recent_pann, log_target, alpha;
+    vector<double> ref_par;  // je Vergleichsreihe rho, phi, tau
     vector<int64_t> n_accepted;    // kumulierte akzeptierte Vorschlaege (gemeinsam bzw. fuer w) bis zur Iteration
     vector<int64_t> n_accepted_c;  // dasselbe fuer den eigenen c-Schritt (nur log_gamma_rw)
     double min_log_weight = 0.0;   // kleinstes je erreichtes log(w_k) (Diagnose fuer Randnaehe)
@@ -419,12 +499,26 @@ public:
 
     // Log-Zielverteilung eines Zustands; berechnet die abgeleiteten Groessen mit
     double log_target(State& s) const {
-        m_.derived(s.w, s.c, ratios_, s.r2, s.t0, s.p0);
+        const bool refs = !m_.refs.empty() && o_.use_calibration;
+        if (refs) {
+            rec_t_.resize(m_.n_age);
+            rec_p_.resize(m_.n_age);
+        }
+        m_.derived(s.w, s.c, ratios_, s.r2, s.t0, s.p0, refs ? &rec_t_ : nullptr, refs ? &rec_p_ : nullptr);
         double lt = 0.0;
         if (o_.use_calibration) {
             if (o_.use_ap) lt += log_beta_pdf(s.r2, m_.beta_s1, m_.beta_s2);
             lt += log_norm_pdf(s.t0, m_.temp_mean, m_.temp_sd);
             lt += log_gamma_pdf(s.p0, m_.pann_shape, m_.pann_rate);
+        }
+        if (refs) {
+            s.ref_z.resize(m_.refs.size());
+            s.ref_ll.resize(m_.refs.size());
+            for (size_t i = 0; i < m_.refs.size(); ++i) {
+                const Reference& r = m_.refs[i];
+                s.ref_ll[i] = r.standardize(r.pann ? rec_p_ : rec_t_, s.ref_z[i]) ? ref_term(s, i, &s.ref_par[3 * i]) : NEG_INF;
+                lt += s.ref_ll[i];
+            }
         }
         lt += log_prior_weights(s);
         if (o_.use_tf_likelihood) {
@@ -441,6 +535,15 @@ public:
             if (s.c[j] < m_.tf_lower[j] || s.c[j] > m_.tf_upper[j]) lt = NEG_INF;
         return lt;
     }
+
+    // Likelihood der Reihe i mal Prior ihrer Parameter par = (logit rho, logit phi, log tau)
+    double ref_term(const State& s, size_t i, const double* par) const {
+        const double rho = inv_logit(par[0]), phi = inv_logit(par[1]);
+        if (!(rho > 0 && rho < 1 && phi > 0 && phi < 1)) return NEG_INF;
+        return m_.refs[i].log_lik(s.ref_z[i], rho, phi, par[2]) + m_.refs[i].log_prior(rho, phi);
+    }
+
+    static double inv_logit(double x) { return 1.0 / (1.0 + std::exp(-x)); }
 
     // Prior-Term der Taxa-Gewichte (haengt nicht von c ab)
     double log_prior_weights(const State& s) const {
@@ -481,6 +584,7 @@ public:
             s.z.resize(w.size());
             for (size_t k = 0; k < w.size(); ++k) s.z[k] = s.log_w[k] + std::log(a0);
         }
+        s.ref_par.assign(3 * m_.refs.size(), 0.0);  // rho = phi = 0,5, tau = 1
         s.log_target = log_target(s);
         return s;
     }
@@ -514,6 +618,8 @@ public:
                 out.alpha.push_back(o_.sample_alpha ? std::exp(cur.log_alpha) : m_.jeffreys[0]);
                 out.n_accepted.push_back(n_acc);
                 out.n_accepted_c.push_back(n_acc_c);
+                for (size_t j = 0; j < cur.ref_par.size(); ++j)
+                    out.ref_par.push_back(j % 3 == 2 ? std::exp(cur.ref_par[j]) : inv_logit(cur.ref_par[j]));
                 ++next_keep;
             }
         };
@@ -525,6 +631,8 @@ public:
         prop.c.resize(C);
         prop.z.resize(cur.z.size());
         vector<double> log_y(K);
+        prop.ref_par = cur.ref_par;
+        vector<double> log_step_ref(cur.ref_par.size(), 0.0);
 
         // MH-Entscheidung fuer den Vorschlag in prop; gibt (akzeptiert, Akzeptanzwahrscheinlichkeit) zurueck
         auto mh_step = [&](double log_hastings) {
@@ -620,6 +728,24 @@ public:
                     log_scale_c = std::min(max_log_scale_c, log_scale_c + gain * (rc.second - o_.target_accept));
                 }
             }
+            if (o_.use_calibration && !m_.refs.empty()) {
+                // Parameter der Vergleichsreihen einzeln bei fester Rekonstruktion (logit bzw. log, symmetrisch)
+                const double gain = i < o_.adapt_until ? std::pow(1.0 + i / 100.0, -0.6) : 0.0;
+                for (size_t j = 0; j < cur.ref_par.size(); ++j) {
+                    const size_t r = j / 3;
+                    double par[3] = {cur.ref_par[3 * r], cur.ref_par[3 * r + 1], cur.ref_par[3 * r + 2]};
+                    par[j % 3] += std::exp(log_step_ref[j]) * rng.normal();
+                    const double ll = ref_term(cur, r, par), log_r = ll - cur.ref_ll[r];
+                    if (std::log(rng.uniform()) < log_r) {
+                        cur.ref_par[j] = par[j % 3];
+                        cur.ref_ll[r] = ll;
+                        cur.log_target += log_r;
+                    }
+                    if (gain > 0.0)
+                        log_step_ref[j] += gain * ((std::isnan(log_r) ? 0.0 : std::exp(std::min(0.0, log_r))) - 0.44);
+                }
+                prop.ref_par = cur.ref_par;
+            }
             store(i);
         }
         out.final_step_z = std::exp(log_step_z);
@@ -630,7 +756,7 @@ public:
 private:
     Model m_;
     Options o_;
-    mutable vector<double> ratios_, alpha_;
+    mutable vector<double> ratios_, alpha_, rec_t_, rec_p_;
 };
 
 }  // namespace kr

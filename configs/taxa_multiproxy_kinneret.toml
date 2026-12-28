@@ -1,0 +1,44 @@
+# Taxon-Modell mit mehreren Klima-Referenzen (docs/multiproxy.md): wie configs/taxa_kinneret.toml, aber die
+# Baumpollenkurve, Soreq (Niederschlag) und Medstack (Temperatur) gehen als Vergleichsreihen mit autokorrelierten
+# Abweichungen ein (Modell R2, docs/plan_multiproxy.md 2.3).
+output_dir = "results/taxa_multiproxy_kinneret"
+
+[sampler]
+modell = "taxa"
+taxa = ["Quercus calliprinos type", "Quercus ithaburensis type", "Pistacia", "Phillyrea", "Pinus", "Plantago",
+        "Amaranthaceae", "Artemisia", "Sarcopoterium spinosum type"]
+sample_length = 2000000
+burn_in = 500000
+thin = 150
+calibration_age_range = [6500, 12000]  # nur fuer die Anzeige von R2 mit der Baumpollenkurve
+use_ap = false  # die Baumpollenkurve steht unten als Vergleichsreihe
+recent_temp_mean = 18.67
+recent_temp_sd = 1.2
+recent_pann_mean = 521.8
+recent_pann_sd = 41.4
+
+[[sampler.referenzen]]
+name = "Baumpollen"  # aus dem Kern selbst; nur vor 6,5 ka, danach Landnutzung
+groesse = "P"
+vorzeichen = 1
+von = 6500
+bis = 9000
+schritt = 100
+
+[[sampler.referenzen]]
+name = "Soreq"  # d18O Hoehlenkalk: negativer = nasser
+groesse = "P"
+vorzeichen = -1
+datei = "data/proxy/soreq_grant2012.csv"
+von = 0
+bis = 9000
+schritt = 250
+
+[[sampler.referenzen]]
+name = "Medstack"  # d18O planktonischer Foraminiferen: negativer = waermer; nur alle 1000 Jahre ein Wert
+groesse = "T"
+vorzeichen = -1
+datei = "data/proxy/medstack_wang2010.csv"
+von = 0
+bis = 9000
+schritt = 1000

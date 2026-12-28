@@ -80,5 +80,5 @@ von *Chenopodium glaucum* aus dem alten Lauf (0,32): Mit ihr wären die Abschnit
 ## Offen
 
 - Bessere Transferfunktion für *Q. ithaburensis*, denn sie bestimmt das Niveau vor 2 ka mit.
-- Nächster Schritt M2: weitere Proxys, die von den Pollen unabhängig sind (Soreq für $P$, Medstack für $T$).
+- Unabhängige Proxys (Soreq für $P$, Medstack für $T$): gebaut, siehe [multiproxy.md](multiproxy.md).
 - Die App zeigt Läufe des Taxon-Modells noch nicht an.

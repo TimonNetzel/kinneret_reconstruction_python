@@ -12,7 +12,11 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
 - **Fertig (Methodenentwurf):** Taxon-Modell im C++-Kern (`sampler.modell = "taxa"`) mit Kinneret-Lauf
   ([Bericht](../taxa_modell.md)). Alte Biom-Ketten bitgleich, Intervalle in der Simulation zutreffend. Aus den Pollen allein sind
   weder bei P noch bei T Unterschiede zwischen den großen Zeitabschnitten gesichert. Keine geprüfte Fossilrekonstruktion.
-- **Als Nächstes:** weitere Proxys (Soreq, Medstack), noch nicht begonnen.
+- **Fertig (Methodenentwurf):** mehrere Klima-Referenzen (Baumpollen, Soreq, Medstack) mit autokorrelierten Abweichungen
+  ([Bericht](../multiproxy.md)). Simulationsprüfung bestanden, alte Ketten bitgleich. **Befund:** Baumpollen und Soreq widersprechen sich beim
+  Niederschlag; je nach Reihe war es vor 2 ka trockener oder feuchter. Keine geprüfte Fossilrekonstruktion.
+- **Offen (Autor):** Bleibt die Baumpollenkurve Klima-Referenz für den Niederschlag?
+- **Nicht begonnen:** weitere Standorte, Anzeige in der App.
 
 ## Früherer Stand
 

@@ -143,6 +143,43 @@ def plot_klimawerte(setup, res, outdir: Path):
     return _save(fig, outdir, "taxa_klimawerte")
 
 
+def plot_reihen(setup, post, res, outdir: Path):
+    """Je Vergleichsreihe: standardisierter Verlauf neben der Rekonstruktion sowie Prior und Posterior von rho."""
+    import matplotlib.pyplot as plt
+    from scipy.stats import beta, gaussian_kde
+
+    from .plots import _save
+
+    n = len(setup.reihen)
+    fig, axs = plt.subplots(n, 2, figsize=(10, 2.5 * n + 0.4), width_ratios=(3, 1), squeeze=False)
+    rho = np.linspace(0.001, 0.999, 300)
+    for i, (r, (ax, bx)) in enumerate(zip(setup.reihen, axs)):
+        z = r.mittel(res.pann_age if r.ref.groesse == "P" else res.temp_age)
+        z = (z - z.mean(axis=1, keepdims=True)) / z.std(axis=1, keepdims=True)
+        q = np.quantile(z, (0.25, 0.5, 0.75), axis=0)
+        x = r.alter / 1000
+        ax.fill_between(x, q[0], q[2], color="#2a78d6", alpha=0.2, lw=0)
+        ax.plot(x, q[1], color="#2a78d6", lw=2, label="Rekonstruktion (Median, 25–75 %)")
+        ax.plot(x, r.ref.vorzeichen * r.y, "o-", color="#eb6834", ms=3.5, lw=1.2, label="Vergleichsreihe")
+        richtung = {"P": ("feuchter", "trockener"), "T": ("wärmer", "kälter")}[r.ref.groesse]
+        ax.set_title(f"{r.ref.name} (oben: {richtung[0]}, unten: {richtung[1]})", loc="left", fontsize=9)
+        ax.set_xlim(setup.inputs.age.min() / 1000, setup.inputs.age.max() / 1000)
+        ax.set_ylabel("standardisiert", fontsize=8)
+        s = post.pooled("ref_par")[:, i, 0]
+        bx.plot(rho, beta.pdf(rho, r.ref.rho_a, r.ref.rho_b), color="#898781", lw=1.5, label="Prior")
+        bx.plot(rho, gaussian_kde(s[:: max(len(s) // 4000, 1)])(rho), color="#2a78d6", lw=2, label="Posterior")
+        bx.set_title("erklärter Anteil ρ", loc="left", fontsize=9)
+        bx.set_yticks([])
+        for a in (ax, bx):
+            a.tick_params(labelsize=8)
+            a.spines[["top", "right"]].set_visible(False)
+    axs[0, 0].legend(frameon=False, fontsize=8)
+    axs[0, 1].legend(frameon=False, fontsize=8)
+    axs[-1, 0].set_xlabel("Alter [1000 Jahre cal BP]", fontsize=8)
+    fig.tight_layout()
+    return _save(fig, outdir, "vergleichsreihen")
+
+
 def alle_abbildungen(setup, post, res, summary, outdir: Path) -> dict[str, list[Path]]:
     from . import plots
 
@@ -151,6 +188,7 @@ def alle_abbildungen(setup, post, res, summary, outdir: Path) -> dict[str, list[
         "reconstruction": plots.plot_reconstruction(setup, res, outdir),
         "taxa_anteile": plot_anteile(setup, res, outdir),
         "taxa_klimawerte": plot_klimawerte(setup, res, outdir),
+        **({"vergleichsreihen": plot_reihen(setup, post, res, outdir)} if setup.reihen else {}),
         "independent_proposal_dists": plots.plot_calibration(setup, post, outdir),
         "diagnostics_traces": plots.plot_traces(post, outdir, [n.replace(" ", r"\ ") for n in setup.taxa_tf.namen]),
         "diagnostics_rhat_ess": plots.plot_rhat(summary, outdir),
@@ -172,6 +210,9 @@ def schreibe_bericht(run, path: Path) -> None:
         ap = f"Baumpollenkurve über Beta($R^2$; {s.beta_shape1:g}, {s.beta_shape2:g}) mit $P$"
         if s.calibration_age_range is not None:
             ap += " nur für {:g}–{:g} cal a BP".format(*s.calibration_age_range)
+    if s.referenzen:
+        ap = (f"{ap}; " if s.use_ap else "") + "Vergleichsreihen mit autokorrelierten Abweichungen: " + ", ".join(
+            f"{html.escape(r.name)} (${r.groesse}$, {r.von:g}–{r.bis:g} cal a BP)" for r in s.referenzen)
     K, rh = setup.num_taxa, zu_html(r"$\hat{R}$")
     text = (f"Taxon-Modell mit {K} Pollentypen. Jeder Typ hat eigene Klimawerte; ihr Prior ist seine Transferfunktion, "
             f"begrenzt auf die {s.tf_bound_probs[0] * 100:g}- bis {s.tf_bound_probs[1] * 100:g}-%-Quantile. Kalibrierung: "
@@ -185,14 +226,25 @@ def schreibe_bericht(run, path: Path) -> None:
                r._fmt(res.post_pann_ci_size[k] / res.prior_pann_ci_size[k])] for k in range(K)]
     diag = [[html.escape(x["parameter"]), r._fmt(x["mean"], 3), r._fmt(x["sd"], 3), r._fmt(x["rhat"], 3),
              r._fmt(x["ess_bulk"], 0), r._fmt(x["ess_tail"], 0)] for x in run.summary]
+    def reihen():
+        zl = []
+        for i, r in enumerate(setup.reihen):
+            k = np.quantile(r.korrelation(res.pann_age if r.ref.groesse == "P" else res.temp_age), (0.5, 0.025, 0.975))
+            par = np.quantile(run.posterior.pooled("ref_par")[:, i, :2], (0.5, 0.025, 0.975), axis=0)
+            zl.append([html.escape(r.ref.name), str(len(r.alter)),
+                       *(f"{r_[0]:.2f} [{r_[1]:.2f}, {r_[2]:.2f}]" for r_ in (k, par[:, 0], par[:, 1]))])
+        return r_table(zl, ["Reihe", "Stützstellen", "Korrelation (erwartete Richtung)", "erklärter Anteil ρ", "Autokorrelation φ"])
+
+    r_table = r._table
     teile = ["<h1>Klimarekonstruktion See Genezareth: Taxon-Modell</h1>",
-             '<p class="warn">Methodenentwurf, noch nicht mit unabhängigen Klimadaten geprüft.</p>',
+             '<p class="warn">Methodenentwurf' + ("." if setup.reihen else ", noch nicht mit unabhängigen Klimadaten geprüft.") + "</p>",
              f"<p>{zu_html(text)}</p>",
              f"<p>{len(schlecht)} von {len(run.summary)} Größen verfehlen {rh} ≤ 1,01 oder ESS ≥ 400.</p>",
              *bild("Rekonstruktion", "reconstruction"),
              *bild("Anteile der Taxa", "taxa_anteile"), *bild("Klimawerte der Taxa", "taxa_klimawerte"),
              r._table(zeilen, ["Taxon", "Pollensumme [%]", "Gewicht", "$T$ [°C]", "$P$ [mm]", "$T$: CI post/prior",
                                "$P$: CI post/prior"]),
+             *((*bild("Vergleichsreihen", "vergleichsreihen"), reihen()) if setup.reihen else ()),
              *bild("Kalibrierung", "independent_proposal_dists"),
              *bild("Konvergenzdiagnostik", "diagnostics_traces", "diagnostics_rhat_ess"),
              r._table(diag, ["Größe", "Mittel", "Sd", r"$\hat{R}$", "ESS bulk", "ESS tail"])]

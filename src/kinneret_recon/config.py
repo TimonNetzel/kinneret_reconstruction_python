@@ -21,6 +21,23 @@ CRU_PRIOR_50KM_TANN = {**CRU_PRIOR_50KM, "recent_temp_mean": 18.67, "recent_temp
 AUS_DATEN = "daten"
 
 
+@dataclass(frozen=True)
+class Referenz:
+    """Vergleichsreihe fuer die Kalibrierung (Modell R2, referenzen.py; docs/plan_multiproxy.md 2.3)."""
+
+    name: str
+    groesse: str = "P"  # Klimagroesse, der die Reihe folgt: "P" (P_ANN) oder "T" (T_ANN bzw. T_DJF)
+    vorzeichen: int = 1  # +1: hoher Wert = nass bzw. warm; -1: umgekehrt (z. B. d18O)
+    datei: str = ""  # CSV mit alter_cal_BP und d18O, relativ zum Projektverzeichnis; leer: Baumpollenkurve des Kerns
+    sha256: str = ""  # Pruefsumme der Datei; gesetzt: wird beim Laden verlangt
+    von: float = 0  # Zeitfenster [cal BP]
+    bis: float = 9000
+    schritt: float = 250  # Abstand der Stuetzstellen; nicht feiner als die Aufloesung der Reihe
+    versatz: float = 0  # Verschiebung der Alter der Reihe [Jahre] (Pruefung der Chronologie)
+    rho_a: float = 3.0  # erklaerter Anteil rho ~ Beta(rho_a, rho_b)
+    rho_b: float = 3.0
+
+
 @dataclass
 class SamplerConfig:
     # "corrected": ueberarbeiteter Sampler; "legacy": bitidentischer Original-Sampler (nur 1 Kette)
@@ -88,6 +105,9 @@ class SamplerConfig:
     taxa_mindestanteil: float = 0.005  # mittlerer Anteil an der Pollensumme
     taxa_ohne: tuple[str, ...] = CULTIVATED_TAXA  # Kulturbaeume: Anteile auch vom Anbau bestimmt
     use_ap: bool = True  # R2 mit der Baumpollenkurve (False: nur rezentes Klima als Kalibrierung)
+    # weitere Vergleichsreihen mit AR(1)-Abweichungen (Modell R2); in TOML als [[sampler.referenzen]]. Eine Reihe ohne
+    # Datei ist die Baumpollenkurve; dann use_ap = false setzen, sonst zaehlt sie doppelt.
+    referenzen: tuple[Referenz, ...] = ()
 
 
 @dataclass
@@ -126,6 +146,8 @@ class Config:
         for k in ("tf_bound_probs", "ap_exclude_taxa", "calibration_age_range", "taxa", "taxa_ohne"):
             if sd.get(k) is not None:
                 sd[k] = tuple(sd[k])
+        if "referenzen" in sd:
+            sd["referenzen"] = tuple(r if isinstance(r, Referenz) else Referenz(**r) for r in sd["referenzen"])
         for k in CRU_PRIOR_50KM:
             if sd.get(k) == AUS_DATEN:
                 sd[k] = None
@@ -156,6 +178,17 @@ class Config:
                                  "(config.CRU_PRIOR_50KM_TANN)")
             if not 0 <= s.taxa_mindestanteil < 1:
                 raise ValueError("sampler.taxa_mindestanteil muss in [0, 1) liegen")
+        if s.referenzen and s.kernel == "legacy":
+            raise ValueError("referenzen gibt es nur fuer kernel = 'corrected'")
+        if len({r.name for r in s.referenzen}) != len(s.referenzen):
+            raise ValueError("sampler.referenzen: Namen muessen eindeutig sein")
+        for r in s.referenzen:
+            if r.groesse not in ("P", "T") or r.vorzeichen not in (-1, 1):
+                raise ValueError(f"Referenz {r.name}: groesse muss 'P' oder 'T' sein, vorzeichen 1 oder -1")
+            if not (r.von < r.bis and r.schritt > 0 and r.rho_a > 0 and r.rho_b > 0):
+                raise ValueError(f"Referenz {r.name}: von < bis, schritt, rho_a und rho_b > 0 verlangt")
+            if not r.datei and s.use_ap:
+                raise ValueError(f"Referenz {r.name} ist die Baumpollenkurve: use_ap = false setzen, sonst zaehlt sie doppelt")
         if s.kernel == "legacy" and s.n_chains != 1:
             raise ValueError("der Original-Sampler laeuft nur mit einer Kette (n_chains = 1)")
         if not 0 <= s.burn_in < s.sample_length or s.thin < 1:

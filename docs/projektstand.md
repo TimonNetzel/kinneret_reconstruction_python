@@ -165,6 +165,7 @@ Punkt 3).
 **Hauptvorhaben danach: Modell auf Taxa-Basis mit mehreren Proxys** (`docs/plan_multiproxy.md` lesen; die
 Dissertation ist in `docs/abgleich_thesis.md` zusammengefasst, die PDFs müssen nicht noch einmal gelesen werden).
 Stand 28.12.2026: Das Taxon-Modell (M1) ist gebaut, Zuordnung vom Autor bestätigt, Kinneret-Lauf als Methodenentwurf in [taxa_modell.md](taxa_modell.md).
+Mehrere Klima-Referenzen (M2, M3) sind gebaut und in der Simulation geprüft: [multiproxy.md](multiproxy.md).
 
 Vorgeschlagene Reihenfolge: Schritte 1–2 aus `plan_standorte.md` (gemeinsame Grundlage), dann M0–M2 an Kinneret.
 Die Reihenfolge bestätigt der Autor (Plan, Abschnitt 6, Punkt 5).

@@ -29,6 +29,7 @@ class Posterior:
     alpha: np.ndarray  # (C, n_keep) Konzentration des Dirichlet-Priors der Taxa-Gewichte (konstant, falls fest)
     acceptance_rate: np.ndarray  # (C,) ueber alle Iterationen
     meta: dict = field(default_factory=dict)
+    ref_par: np.ndarray | None = None  # (C, n_keep, Reihen, 3): rho, phi, tau je Vergleichsreihe
 
     @property
     def n_chains(self) -> int:
@@ -48,7 +49,7 @@ class Posterior:
             path, iterations=self.iterations, burn_in=self.burn_in, taxa_weights=self.taxa_weights,
             tf_sample=self.tf_sample, expl_variance=self.expl_variance, recent_temp=self.recent_temp,
             recent_pann=self.recent_pann, log_target=self.log_target, alpha=self.alpha,
-            acceptance_rate=self.acceptance_rate,
+            acceptance_rate=self.acceptance_rate, **({} if self.ref_par is None else {"ref_par": self.ref_par}),
         )
 
     @classmethod
@@ -156,6 +157,7 @@ def run_corrected(setup: Setup, cfg: SamplerConfig, n_threads: int = 0) -> Poste
         expl_variance=stack("expl_variance"), recent_temp=stack("recent_temp"),
         recent_pann=stack("recent_pann"), log_target=stack("log_target"), alpha=stack("alpha"),
         acceptance_rate=n_acc[:, -1] / max(keep[-1], 1),
+        ref_par=stack("ref_par") if setup.reihen else None,
         meta=dict(kernel="corrected", options=options, chain_seeds=chain_seeds,
                   min_log_weight=[r["min_log_weight"] for r in res], n_accepted=n_acc,
                   **({"acceptance_rate_c": (n_acc_c[:, -1] / max(keep[-1], 1)).tolist(),
