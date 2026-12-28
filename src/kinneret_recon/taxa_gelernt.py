@@ -4,7 +4,7 @@
 Dirichlet-Prior (Gl. 4; Sampler NUTS in cpp/gelernt.hpp).
 
 ``laufe``: Rekonstruktion eines Kerns mit diesem Vorwissen (Gl. 5), exakt in zwei Stufen (Lunn et al. 2013,
-doi:10.1002/sim.5764): Die Stichproben aus Gl. 4 sind die Vorschlaege eines unabhaengigen Metropolis-Hastings-Laufs, in dessen
+doi:10.1111/rssc.12007): Die Stichproben aus Gl. 4 sind die Vorschlaege eines unabhaengigen Metropolis-Hastings-Laufs, in dessen
 Annahmewahrscheinlichkeit nur noch die Terme des Kerns stehen. Die Ortsabweichung b und die Parameter der Vergleichsreihen
 sind darin numerisch integriert und werden danach aus ihrer bedingten Verteilung gezogen. b verschiebt nur das Niveau; die
 Vergleichsreihen und die Baumpollenkurve sehen nur den Verlauf und haengen deshalb nicht von b ab."""

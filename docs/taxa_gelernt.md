@@ -55,7 +55,7 @@ werden, das Modell nicht. Was auch dann verfehlt wird, gilt als nicht belastbar.
 
 - **Gl. (4):** `cpp/gelernt.hpp`, Sampler NUTS mit exaktem Gradienten und voller Massenmatrix. Dazu zwei exakte Zwischenschritte: $\alpha$ und die Skala der
   Gewichte bei festen Gewichten, und große Sprünge einzelner Gewichte. Sie helfen bei Pollentypen, deren Gewicht nahe 0 liegt.
-- **Gl. (5):** `src/kinneret_recon/taxa_gelernt.py`, in zwei Stufen (Lunn u. a. 2013, doi:10.1002/sim.5764). Die Stichproben aus (4) sind die Vorschläge
+- **Gl. (5):** `src/kinneret_recon/taxa_gelernt.py`, in zwei Stufen (Lunn u. a. 2013, doi:10.1111/rssc.12007). Die Stichproben aus (4) sind die Vorschläge
   eines unabhängigen Metropolis-Hastings-Laufs, über die Annahme entscheiden nur Klimaanker, Vergleichsreihen und gegebenenfalls Baumpollenkurve.
   $b$ und die Parameter der Vergleichsreihen sind dabei numerisch integriert. Moderne Proben müssen so nur einmal gerechnet werden.
 - **Grenze der zwei Stufen:** Passen Kern und Vorwissen schlecht zusammen, bleiben nur wenige wirksame Stichproben. Ihre Zahl steht als
