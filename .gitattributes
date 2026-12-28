@@ -1,0 +1,4 @@
+# Pruefsummen beziehen sich auf die gespeicherten Bytes: keine CRLF-Umwandlung beim Checkout unter Windows.
+* text=auto eol=lf
+# CSV-Dateien liegen teils mit CRLF (Python csv), teils mit LF im Repo: Bytes nie anfassen.
+*.csv -text

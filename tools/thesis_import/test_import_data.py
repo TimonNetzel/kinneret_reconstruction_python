@@ -1,5 +1,6 @@
 """Contract and failure-mode tests; synthetic fixtures, no network needed."""
 import csv
+import gc
 import hashlib
 import json
 from pathlib import Path
@@ -22,6 +23,7 @@ class ImportContractTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
+        self.addCleanup(gc.collect)  # laeuft zuerst: schliesst SQLite-Verbindungen (Windows sperrt sonst die Datei)
         self.root = Path(self.temp.name)
         self.raw = self.root / "raw"
         self.raw.mkdir()

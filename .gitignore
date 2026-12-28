@@ -9,3 +9,9 @@ dist/
 results/
 legacy/data/out/*.npz
 legacy/plots/*.pdf
+
+# Lokale Dissertationsdaten: Originale, Karten und Pfade nie einchecken (das Repo ist oeffentlich)
+_local_data/
+.local/
+.venv/
+*.pyd

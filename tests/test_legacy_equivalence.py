@@ -3,6 +3,7 @@
 Die Testdaten in tests/data/legacy_short_chain.npz wurden mit dem Originalcode (legacy/src) erzeugt.
 """
 
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -42,6 +43,8 @@ def test_random_stream_matches_original():
     assert (ev, t, p) == (REF["init_ev"], REF["init_t"], REF["init_p"])
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="std::gamma_distribution usw. sind nur mit libstdc++ (Linux) "
+                    "bitgleich zum Originallauf")
 def test_legacy_chain_bitidentical(setup):
     from kinneret_recon import _core
 

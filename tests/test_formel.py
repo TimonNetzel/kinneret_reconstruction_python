@@ -42,6 +42,6 @@ def test_js_gleich_python():
             ")(); const f = JSON.parse(fs.readFileSync(0, 'utf8'));"
             "console.log(JSON.stringify(f.map(([s, m]) => formel(s, m))));")
     faelle = [[s, m] for s in FAELLE for m in ("html", "text", "latex")]
-    r = subprocess.run(["node", "-e", prog], input=json.dumps(faelle), capture_output=True, text=True, check=True)
+    r = subprocess.run(["node", "-e", prog], input=json.dumps(faelle), capture_output=True, text=True, encoding="utf-8", check=True)
     erwartet = [{"html": zu_html, "text": zu_text, "latex": zu_latex}[m](s) for s, m in faelle]
     assert json.loads(r.stdout) == erwartet

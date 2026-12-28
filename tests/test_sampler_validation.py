@@ -30,7 +30,10 @@ def prior_only(inputs, fix, n=300_000, chains=4, factor=4.0, proposal="dirichlet
 @pytest.mark.parametrize("proposal", ["dirichlet", "log_gamma"])
 def test_prior_only_recovers_jeffreys_prior(inputs, proposal):
     """Ohne Daten muss die Kette den Prior Dir(0.5, ..., 0.5) und U(Grenzen) wiedergeben."""
-    setup, post = prior_only(inputs, fix=True, proposal=proposal)
+    # Der Dirichlet-Vorschlag mischt langsam: mit 300 000 Iterationen weicht das Mittel je nach Zufallsfolge
+    # (Standardbibliothek des Compilers) um bis zu 0,09 ab, mit 1,2 Mio. um 0,015
+    n = 1_200_000 if proposal == "dirichlet" else 300_000
+    setup, post = prior_only(inputs, fix=True, n=n, proposal=proposal)
     w = post.pooled("taxa_weights")
     K = w.shape[1]
     ref = stats.beta(0.5, 0.5 * (K - 1))  # Randverteilung einer Komponente
