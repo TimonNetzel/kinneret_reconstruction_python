@@ -30,6 +30,9 @@ class Posterior:
     acceptance_rate: np.ndarray  # (C,) ueber alle Iterationen
     meta: dict = field(default_factory=dict)
     ref_par: np.ndarray | None = None  # (C, n_keep, Reihen, 3): rho, phi, tau je Vergleichsreihe
+    # nur mit gelerntem Vorwissen (taxa_gelernt.py): Klima = Summe(p c) + ort
+    ort: np.ndarray | None = None  # (C, n_keep, 2) Ortsabweichung b in T und P
+    sigma: np.ndarray | None = None  # (C, n_keep, 3) ihre Standardabweichungen und Korrelation
 
     @property
     def n_chains(self) -> int:
@@ -49,7 +52,7 @@ class Posterior:
             path, iterations=self.iterations, burn_in=self.burn_in, taxa_weights=self.taxa_weights,
             tf_sample=self.tf_sample, expl_variance=self.expl_variance, recent_temp=self.recent_temp,
             recent_pann=self.recent_pann, log_target=self.log_target, alpha=self.alpha,
-            acceptance_rate=self.acceptance_rate, **({} if self.ref_par is None else {"ref_par": self.ref_par}),
+            acceptance_rate=self.acceptance_rate, **{k: v for k in ("ref_par", "ort", "sigma") if (v := getattr(self, k)) is not None},
         )
 
     @classmethod
@@ -170,6 +173,10 @@ def run_corrected(setup: Setup, cfg: SamplerConfig, n_threads: int = 0) -> Poste
 def run(setup: Setup, cfg: SamplerConfig, n_threads: int = 0) -> Posterior:
     if cfg.kernel == "legacy":
         return run_legacy(setup, cfg)
+    if setup.gelernt is not None:
+        from .taxa_gelernt import laufe
+
+        return laufe(setup, cfg)
     return run_corrected(setup, cfg, n_threads)
 
 

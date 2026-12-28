@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 from scipy.stats import gamma, norm
@@ -14,6 +15,9 @@ from .config import SamplerConfig
 from .data import ARBOREAL_TAXA, Inputs
 from .referenzen import Reihe, baue_reihen
 from .taxa_modell import TaxaTf, lade_taxa
+
+if TYPE_CHECKING:
+    from .taxa_gelernt import Gelernt
 
 
 @dataclass
@@ -49,6 +53,7 @@ class Setup:
     ap_mask: np.ndarray | None = None  # (n_age,) 1 = Alter geht in R2 ein; None: alle
     # nur Taxon-Modell: inputs ist auf die gewaehlten Taxa beschraenkt, biome_* gilt je Taxon
     taxa_tf: TaxaTf | None = None
+    gelernt: Gelernt | None = None  # gelerntes Vorwissen (cfg.taxa_gelernt)
     abdeckung: np.ndarray | None = None  # (n_age,) Anteil der gewaehlten Taxa an der Pollensumme
     reihen: tuple[Reihe, ...] = ()  # Vergleichsreihen, die in die Zielverteilung eingehen (cfg.referenzen)
     nur_vergleich: tuple[Reihe, ...] = ()  # Reihen, die nur gezeigt werden
@@ -182,6 +187,11 @@ def build_setup(inp: Inputs, cfg: SamplerConfig, root: Path | None = None) -> Se
     alle, taxa_tf = inp, None
     if cfg.modell == "taxa":
         inp, taxa_tf = lade_taxa(alle, cfg, root)
+    gelernt = None
+    if cfg.taxa_gelernt:
+        from .taxa_gelernt import lade_gelernt
+
+        gelernt = lade_gelernt(cfg, taxa_tf, root)
     B, K = inp.num_biomes, inp.num_taxa
 
     # Transferfunktion und Randverteilungen je Biom
@@ -272,6 +282,7 @@ def build_setup(inp: Inputs, cfg: SamplerConfig, root: Path | None = None) -> Se
         beta_shape2=cfg.beta_shape2,
         ap_mask=ap_mask,
         taxa_tf=taxa_tf,
+        gelernt=gelernt,
         abdeckung=None if taxa_tf is None else spectrum_age.sum(axis=1),
         reihen=baue_reihen([r for r in cfg.referenzen if not r.nur_vergleich], inp.age, ap_age, root),
         nur_vergleich=baue_reihen([r for r in cfg.referenzen if r.nur_vergleich], inp.age, ap_age, root),

@@ -106,6 +106,10 @@ class SamplerConfig:
     taxa: tuple[str, ...] = ()  # genau diese Taxa; leer: Vorauswahl nach den beiden folgenden Feldern
     taxa_mindestanteil: float = 0.005  # mittlerer Anteil an der Pollensumme
     taxa_ohne: tuple[str, ...] = CULTIVATED_TAXA  # Kulturbaeume: Anteile auch vom Anbau bestimmt
+    # gelerntes Vorwissen statt Karten und Dirichlet allein (docs/taxa_gelernt.md, Gl. 5): Datei aus "kinneret-recon taxa-lernen";
+    # leer: bisheriges Taxon-Modell. Kettenzahl und -laenge kommen dann aus dieser Datei.
+    taxa_gelernt: str = ""
+    taxa_gelernt_sha256: str = ""  # Pruefsumme der Datei; gesetzt: wird beim Laden verlangt
     use_ap: bool = True  # R2 mit der Baumpollenkurve (False: nur rezentes Klima als Kalibrierung)
     # weitere Vergleichsreihen mit AR(1)-Abweichungen (Modell R2); in TOML als [[sampler.referenzen]]. Eine Reihe ohne
     # Datei ist die Baumpollenkurve; dann use_ap = false setzen, sonst zaehlt sie doppelt.
@@ -183,6 +187,8 @@ class Config:
                                  "dieselbe Temperaturgroesse angeben (config.CRU_PRIOR_50KM bzw. CRU_PRIOR_50KM_TANN)")
             if not 0 <= s.taxa_mindestanteil < 1:
                 raise ValueError("sampler.taxa_mindestanteil muss in [0, 1) liegen")
+        if s.taxa_gelernt and s.modell != "taxa":
+            raise ValueError("sampler.taxa_gelernt gibt es nur fuer modell = 'taxa'")
         if s.referenzen and s.kernel == "legacy":
             raise ValueError("referenzen gibt es nur fuer kernel = 'corrected'")
         if len({r.name for r in s.referenzen}) != len(s.referenzen):

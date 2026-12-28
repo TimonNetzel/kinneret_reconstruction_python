@@ -240,6 +240,10 @@ def schreibe_bericht(run, path: Path, root: Path | None = None) -> None:
             f"{ap}; rezentes Klima $T_\\mathrm{{ANN}}$ {setup.temp_mean:g} ± {setup.temp_sd:g} °C und $P_\\mathrm{{ANN}}$ "
             f"{setup.pann_mean:g} ± {setup.pann_sd:g} mm in der jüngsten Altersstufe. Die gewählten Typen decken im Mittel "
             f"{100 * setup.abdeckung.mean():.0f} % der Pollensumme ab (mindestens {100 * setup.abdeckung.min():.0f} %).")
+    if setup.gelernt is not None:
+        st, sp = np.median(run.posterior.pooled("sigma")[:, :2], axis=0)
+        text += (f" Klimawerte und Gewichte sind zusätzlich an {setup.gelernt.meta['proben']} modernen Pollenproben gelernt; der See hat eine über die "
+                 f"Zeit gleiche Ortsabweichung mit der Streuung {st:.1f} °C und {sp:.0f} mm.")
     med = lambda x: np.median(x, axis=0)
     zeilen = [[html.escape(setup.taxa_tf.namen[k]), r._fmt(100 * setup.taxa_spectrum_age[:, k].mean(), 1),
                r._fmt(med(res.post_weights)[k], 3), r._fmt(med(res.tf_post_temp)[k], 1), r._fmt(med(res.tf_post_pann)[k], 0),

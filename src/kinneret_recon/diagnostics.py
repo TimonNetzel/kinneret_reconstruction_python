@@ -101,6 +101,9 @@ def parameter_table(post: Posterior, taxa_names, biome_labels, reihen=()) -> dic
         out[f"P_{lab}"] = post.tf_sample[:, m, B + b]
     for k, name in enumerate(taxa_names):
         out[f"w[{name}]"] = post.taxa_weights[:, m, k]
+    for name, x, teile in (("b", post.ort, "TP"), ("sigma", post.sigma, ("T", "P", "r"))):
+        if x is not None:
+            out.update({f"{name}_{t}": x[:, m, j] for j, t in enumerate(teile)})
     if post.ref_par is not None and np.ptp(post.ref_par) > 0:
         for r, name in enumerate(reihen):
             out.update({f"{p}[{name}]": post.ref_par[:, m, r, j] for j, p in enumerate(("rho", "phi", "tau"))})

@@ -1,4 +1,4 @@
-"""Kommandozeile: ``kinneret-recon run|compare|config|cru-extract|cru-prior|katalog|batch|app-daten|app|ketten|thesis-import|thesis-baseline|taxa-karten|taxa-gbif|taxa-tf``."""
+"""Kommandozeile: ``kinneret-recon run|compare|config|cru-extract|cru-prior|katalog|batch|app-daten|app|ketten|thesis-import|thesis-baseline|taxa-karten|taxa-gbif|taxa-tf|taxa-lernen``."""
 
 from __future__ import annotations
 
@@ -402,6 +402,39 @@ def cmd_taxa_gbif(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_taxa_lernen(a: argparse.Namespace) -> int:
+    import tomllib
+
+    import numpy as np
+
+    from . import taxa_gelernt as tg
+    from .taxa_modell import TaxaTf, tf_hash
+
+    with open(a.zuordnung, "rb") as f:
+        typen = {t["name"]: t for t in tomllib.load(f)["pollentyp"]}
+    with np.load(a.tf) as d:
+        temperatur = {"T_ANN": "ann", "T_DJF": "djf"}[str(d["klima"]).split()[0]]
+        i = [j for j, (n, b) in enumerate(zip(d["pollentyp"], d["brauchbar"])) if b and not typen[str(n)].get("anbau") and str(n) not in a.ohne]
+        namen = tuple(str(d["pollentyp"][j]) for j in i)
+        tf = TaxaTf(namen, d["log_l"][i].astype(float), d["temp"].astype(float), d["pann"].astype(float), str(d["klima"]).split()[0])
+    fehlt = [n for n in namen if not typen[n].get("epd")]
+    if fehlt:
+        raise SystemExit(f"{a.zuordnung}: ohne Namen der Pollenproben (epd): {', '.join(fehlt)}")
+    ort, klima, anteile = tg.moderne_proben([typen[n]["epd"] for n in namen], a.empd2, a.karten, temperatur)
+    da = anteile.sum(axis=1) > 0
+    g = tg.lerne(tf, anteile[da], klima[da], tg.zellgewichte(ort[da]), tg.Lernconfig(n_warm=a.warm, n_keep=a.samples, seed=a.seed))
+    g.meta["taxa_tf_sha256"] = tf_hash(a.tf)
+    Path(a.output).parent.mkdir(parents=True, exist_ok=True)
+    g.speichere(a.output)
+    z = g.diagnose()
+    schlecht = [r["parameter"] for r in z if not (r["rhat"] <= 1.01 and r["ess_bulk"] >= 400)]
+    print(f"{len(namen)} Pollentypen, {g.meta['proben']} Proben in {g.meta['zellen']:.0f} Zellen; divergent {sum(g.meta['divergent'])}; "
+          f"{len(schlecht)} von {len(z)} Groessen mit R-hat > 1,01 oder ESS < 400 {schlecht[:10]}")
+    print(f"Ortsabweichung: {g.s[..., 0].mean():.2f} Grad C, {g.s[..., 1].mean():.0f} mm")
+    print(f"-> {a.output}")
+    return 0
+
+
 def cmd_taxa_tf(a: argparse.Namespace) -> int:
     import numpy as np
 
@@ -601,6 +634,18 @@ def main(argv=None) -> int:
     tt.add_argument("--vergleich", action="store_true", help="beide Verfahren bewerten (langsamer)")
     tt.add_argument("-j", "--jobs", type=int, default=4)
     tt.set_defaults(func=cmd_taxa_tf)
+
+    tl = sub.add_parser("taxa-lernen", help="Klimawerte und Gewichte der Pollentypen aus modernen Pollenproben lernen")
+    tl.add_argument("zuordnung", help="wie bei taxa-tf, je Typ zusaetzlich epd = [Namen in den Pollenproben]")
+    tl.add_argument("--tf", required=True, help="Transferfunktionen (.npz aus taxa-tf)")
+    tl.add_argument("--karten", default="_local_data/taxa_karten.npz", help="nur fuer das Klima der Proben")
+    tl.add_argument("--empd2", default="_local_data/empd2/empd2.sqlite3")
+    tl.add_argument("--ohne", nargs="*", default=(), help="Pollentypen weglassen")
+    tl.add_argument("--warm", type=int, default=1000)
+    tl.add_argument("--samples", type=int, default=1000, help="Stichproben je Kette")
+    tl.add_argument("--seed", type=int, default=2023)
+    tl.add_argument("-o", "--output", required=True)
+    tl.set_defaults(func=cmd_taxa_lernen)
 
     a = p.parse_args(argv)
     return a.func(a)

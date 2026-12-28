@@ -126,6 +126,9 @@ def execute(cfg: Config, root: Path | None = None, log=print, reuse: Path | None
     if cfg.sampler.modell == "taxa" and not cfg.sampler.taxa_tf_sha256:  # im Ergebnis festhalten, womit gerechnet wurde
         cfg = dataclasses.replace(cfg, sampler=dataclasses.replace(
             cfg.sampler, taxa_tf_sha256=tf_hash(root / cfg.sampler.taxa_tf)))
+    if cfg.sampler.taxa_gelernt and not cfg.sampler.taxa_gelernt_sha256:
+        cfg = dataclasses.replace(cfg, sampler=dataclasses.replace(
+            cfg.sampler, taxa_gelernt_sha256=tf_hash(root / cfg.sampler.taxa_gelernt)))
     if cfg.sampler.referenzen:
         cfg = dataclasses.replace(cfg, sampler=dataclasses.replace(cfg.sampler, referenzen=tuple(
             dataclasses.replace(r, sha256=datei_hash(root / r.datei)) if r.datei and not r.sha256 else r
@@ -139,11 +142,12 @@ def execute(cfg: Config, root: Path | None = None, log=print, reuse: Path | None
         reuse = Path(reuse).resolve()
         log(f"Ketten aus {reuse} werden neu ausgewertet (kein Sampling)")
         post = Posterior.load(reuse / "posterior.npz")
-        if post.taxa_weights.shape[0] != s.n_chains or post.burn_in != s.burn_in:
+        if setup.gelernt is None and (post.taxa_weights.shape[0] != s.n_chains or post.burn_in != s.burn_in):
             raise ValueError("Die Sampler-Einstellungen passen nicht zum wiederverwendeten Lauf")
         timings["sampling"] = 0.0
     else:
-        log(f"Sampling: {s.kernel}, {s.n_chains} Kette(n) x {s.sample_length:,} Iterationen ...")
+        log(f"Sampling: {s.kernel}, {s.n_chains} Kette(n) x {s.sample_length:,} Iterationen ..." if setup.gelernt is None else
+            "Sampling: gelerntes Vorwissen, {} Ketten x {} Stichproben ...".format(*setup.gelernt.w.shape[:2]))
         t = time.perf_counter()
         post = sampler.run(setup, s, cfg.postprocess.n_threads)
         timings["sampling"] = time.perf_counter() - t
@@ -205,7 +209,7 @@ def execute(cfg: Config, root: Path | None = None, log=print, reuse: Path | None
         diagnostics_problems=bad,
         posterior_aus=str(reuse) if reuse is not None else None,
     )
-    for k in ("min_log_weight", "acceptance_rate_c", "final_step_z", "final_tf_scale"):
+    for k in ("min_log_weight", "acceptance_rate_c", "final_step_z", "final_tf_scale", "effektive_stichproben"):
         if k in post.meta:
             meta[k] = post.meta[k]
     (outdir / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")

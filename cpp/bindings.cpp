@@ -3,6 +3,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
+#include "gelernt.hpp"
 #include "kde.hpp"
 #include "kernel.hpp"
 #include "legacy_kernel.hpp"
@@ -260,6 +261,78 @@ static darr kde2d_grid(darr a, darr b, double a0, double da, int64_t ma, double 
     return out;
 }
 
+// Gelerntes Vorwissen (gelernt.hpp)
+static kr::Lernmodell make_lernmodell(py::dict d) {
+    kr::Lernmodell m;
+    m.start = to_vec<int64_t>(d["start"].cast<larr>());
+    m.spalte = to_vec<int64_t>(d["spalte"].cast<larr>());
+    m.anteil = to_vec<double>(d["anteil"].cast<darr>());
+    m.klima = to_vec<double>(d["klima"].cast<darr>());
+    m.g = to_vec<double>(d["g"].cast<darr>());
+    m.lo = to_vec<double>(d["lo"].cast<darr>());
+    m.hi = to_vec<double>(d["hi"].cast<darr>());
+    darr l = d["taxa_log_l"].cast<darr>();
+    if (l.ndim() != 3) throw std::invalid_argument("taxa_log_l muss 3D sein (Taxon, P, T)");
+    m.n = m.g.size();
+    m.K = static_cast<size_t>(l.shape(0));
+    m.tf.log_l = to_vec<double>(l);
+    m.tf.n_p = static_cast<size_t>(l.shape(1));
+    m.tf.n_t = static_cast<size_t>(l.shape(2));
+    m.tf.t0 = d["taxa_t0"].cast<double>();
+    m.tf.dt = d["taxa_dt"].cast<double>();
+    m.tf.p0 = d["taxa_p0"].cast<double>();
+    m.tf.dp = d["taxa_dp"].cast<double>();
+    m.lambda = d["lambda"].cast<double>();
+    m.alpha = d["alpha"].cast<double>();
+    m.alpha_mu = d["alpha_mu"].cast<double>();
+    m.alpha_sd = d["alpha_sd"].cast<double>();
+    m.sd_t = d["sd_t"].cast<double>();
+    m.sd_p = d["sd_p"].cast<double>();
+    m.check();
+    return m;
+}
+
+static py::tuple lern_dichte(py::dict model, darr q) {
+    const kr::Lernmodell m = make_lernmodell(model);
+    const vector<double> x = to_vec<double>(q);
+    if (x.size() != m.dim()) throw std::invalid_argument("q hat die falsche Laenge");
+    vector<double> g;
+    const double lp = m.log_dichte(x, g);
+    return py::make_tuple(lp, to_array(g, {static_cast<py::ssize_t>(g.size())}));
+}
+
+static py::dict lern_kette(py::dict model, darr q0, int64_t n_warm, int64_t n_keep, uint64_t seed, double ziel, int tiefe) {
+    const kr::Lernmodell m = make_lernmodell(model);
+    const vector<double> x = to_vec<double>(q0);
+    if (x.size() != m.dim()) throw std::invalid_argument("q0 hat die falsche Laenge");
+    kr::NutsErgebnis e;
+    vector<double> w, c, ws, cs, sg;
+    {
+        py::gil_scoped_release release;
+        e = kr::Nuts<kr::Lernmodell>(m, seed, ziel, tiefe).lauf(x, n_warm, n_keep);
+        std::array<double, 4> s;
+        const size_t d = m.dim();
+        for (int64_t i = 0; i < n_keep; ++i) {
+            m.deute(vector<double>(e.q.begin() + i * d, e.q.begin() + (i + 1) * d), w, c, s);
+            ws.insert(ws.end(), w.begin(), w.end());
+            cs.insert(cs.end(), c.begin(), c.end());
+            sg.insert(sg.end(), s.begin(), s.end());
+        }
+    }
+    const py::ssize_t K = static_cast<py::ssize_t>(m.K);
+    py::dict r;
+    r["w"] = to_array(ws, {n_keep, K});
+    r["c"] = to_array(cs, {n_keep, K, 2});
+    r["s"] = to_array(sg, {n_keep, 4});  // s_T, s_P, r, alpha
+    r["log_dichte"] = to_array(e.log_dichte, {n_keep});
+    r["divergent"] = e.divergent;
+    r["max_tiefe"] = e.max_tiefe;
+    r["gradienten"] = e.gradienten;
+    r["schritt"] = e.schritt;
+    r["akzeptanz"] = e.akzeptanz;
+    return r;
+}
+
 PYBIND11_MODULE(_core, m) {
     m.doc() = "C++-Kern der Kinneret-Rekonstruktion";
     m.def("run_chain", &run_chain, py::arg("model"), py::arg("options"), py::arg("init_w"), py::arg("init_c"),
@@ -270,6 +343,9 @@ PYBIND11_MODULE(_core, m) {
     m.def("evaluate_state", &evaluate_state, py::arg("model"), py::arg("options"), py::arg("w"), py::arg("c"));
     m.def("reference_log_lik", &reference_log_lik, py::arg("ref"), py::arg("x"), py::arg("rho"), py::arg("phi"),
           py::arg("log_tau"));
+    m.def("lern_dichte", &lern_dichte, py::arg("model"), py::arg("q"));
+    m.def("lern_kette", &lern_kette, py::arg("model"), py::arg("q0"), py::arg("n_warm"), py::arg("n_keep"), py::arg("seed"),
+          py::arg("ziel") = 0.8, py::arg("tiefe") = 10);
     m.def("biome_ratios", &biome_ratios, py::arg("model"), py::arg("w"));
     m.def("nnet_probs", &nnet_probs, py::arg("model"), py::arg("temp_norm"), py::arg("pann_norm"));
     m.def("legacy_nnet_probs", &legacy_nnet_probs);

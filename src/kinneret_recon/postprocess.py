@@ -133,6 +133,8 @@ def postprocess(setup: Setup, post: Posterior, cfg: PostprocessConfig, prior: Po
     w = post.pooled("taxa_weights")
     tf = post.pooled("tf_sample")
 
+    ort = None if post.ort is None else post.pooled("ort")  # Ortsabweichung, ueber die Zeit gleich
+
     temp_grid = np.linspace(inp.temp_range.min(), inp.temp_range.max(), dims)
     pann_grid = np.linspace(0, LINEAR_PANN_MAX if setup.taxa_tf is None else inp.pann_range.max(), dims)
     biome_grid = np.linspace(0, 1, dims)
@@ -147,6 +149,8 @@ def postprocess(setup: Setup, post: Posterior, cfg: PostprocessConfig, prior: Po
             t, p = reconstruct_mixture(ratios, tf, B, mix_rng)
         else:
             t, p = reconstruct(ratios, tf, B)
+        if ort is not None:
+            t, p = t + ort[:, :1], p + ort[:, 1:]
         td = densities(t, temp_grid, nt)
         pd = densities(p, pann_grid, nt)
         bd = np.stack([densities(ratios[:, :, b], biome_grid, nt) for b in range(B)])
