@@ -1,4 +1,4 @@
-"""Kommandozeile: ``kinneret-recon run|compare|config|cru-extract|cru-prior|katalog|batch|app-daten|app|ketten|thesis-import|thesis-baseline``."""
+"""Kommandozeile: ``kinneret-recon run|compare|config|cru-extract|cru-prior|katalog|batch|app-daten|app|ketten|thesis-import|thesis-baseline|taxa-karten|taxa-tf``."""
 
 from __future__ import annotations
 
@@ -386,6 +386,55 @@ def cmd_thesis_baseline(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_taxa_karten(a: argparse.Namespace) -> int:
+    from .taxa_karten import einlesen, lade
+
+    ziel = einlesen(a.diss, a.output)
+    k = lade(ziel)
+    print(f"{ziel}: {len(k.lat)} Landzellen, {len(k.namen)} Karten, davon {int(k.teilkarte.sum())} Levante-Teilkarten")
+    return 0
+
+
+def cmd_taxa_tf(a: argparse.Namespace) -> int:
+    import numpy as np
+
+    from . import taxa_tf as tf
+
+    if not Path(a.karten).is_file():
+        raise SystemExit(f"{a.karten} fehlt: zuerst kinneret-recon taxa-karten <Ordner diss> ausfuehren")
+    typen = tf.lade_zuordnung(a.zuordnung)
+    verfahren = tf.VERFAHREN if a.vergleich else (a.verfahren,)
+    td, zeilen, zustand = tf.rechne(a.karten, typen, verfahren, jobs=a.jobs)
+    haupt = [d for d in zeilen if d["variante"] == 0]
+    for v in verfahren:
+        m = {k: np.mean([d[k] for d in haupt if d["verfahren"] == v]) for k in ("auc", "bss", "lss")}
+        print(f"{v:5s} Mittel: AUC {m['auc']:.3f}, Brier-Gewinn {m['bss']:.3f}, log-loss-Gewinn {m['lss']:.3f}")
+    bestaetigt = {t.name: t.bestaetigt for t in typen}
+    spalten = [k for k in zeilen[0] if not k.startswith("_")]
+    tabelle = Path(a.output).with_suffix(".csv")
+    tabelle.parent.mkdir(parents=True, exist_ok=True)
+    with open(tabelle, "w", encoding="utf-8", newline="\n") as f:
+        f.write(",".join(spalten + ["status", "bestaetigt"]) + "\n")
+        for d in zeilen:
+            f.write(",".join(f"{d[k]:.4g}" if isinstance(d[k], float) else str(d[k]) for k in spalten)
+                    + f",{'ok' if tf.brauchbar(d) else 'schwach'},{'ja' if bestaetigt[d['pollentyp']] else 'nein'}\n")
+        for t in typen:
+            if zustand[t.name] != "ok":
+                f.write(f"{t.name},{' + '.join(t.karten)}," + "," * (len(spalten) - 2) + f"{zustand[t.name]},"
+                        f"{'ja' if t.bestaetigt else 'nein'}\n")
+    tf.speichere(a.output, td, zeilen, a.verfahren)
+    for d in haupt:
+        if d["verfahren"] == a.verfahren:
+            print(f"  {d['pollentyp']:27s} {d['zellen']:5d} Zellen  AUC {d['auc']:.2f}  Brier-Gewinn {d['bss']:5.2f}  "
+                  f"T {d['T_05']:.0f}-{d['T_95']:.0f} Grad C  P {d['P_05']:.0f}-{d['P_95']:.0f} mm"
+                  + ("" if tf.brauchbar(d) else "  SCHWACH"))
+    for n, s in zustand.items():
+        if s != "ok":
+            print(f"  {n:27s} keine Funktion: {s}")
+    print(f"geschrieben: {a.output} ({a.verfahren}), {tabelle}")
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="kinneret-recon", description="Bayessche Klimarekonstruktion See Genezareth")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -514,6 +563,21 @@ def main(argv=None) -> int:
     v.add_argument("--reference", help=f"gespeichertes Referenzmanifest (Standard: {BASELINE_REFERENZ})")
     v.add_argument("--ohne-referenz", action="store_true", help="keinen Abgleich mit dem Referenzmanifest")
     v.set_defaults(func=cmd_thesis_baseline)
+
+    tk = sub.add_parser("taxa-karten", help="Verbreitungskarten und Klima der Dissertation aus dem Ordner diss einlesen "
+                        "(nur lesend, lokale Datei, wird nicht eingecheckt)")
+    tk.add_argument("diss", help="Ordner diss")
+    tk.add_argument("-o", "--output", default="_local_data/taxa_karten.npz")
+    tk.set_defaults(func=cmd_taxa_karten)
+
+    tt = sub.add_parser("taxa-tf", help="Transferfunktionen je Pollentyp trainieren und raeumlich pruefen")
+    tt.add_argument("zuordnung", nargs="?", default="data/taxa/zuordnung_kinneret.toml")
+    tt.add_argument("--karten", default="_local_data/taxa_karten.npz")
+    tt.add_argument("-o", "--output", default="data/taxa/transferfunktionen.npz")
+    tt.add_argument("--verfahren", choices=("glm", "nnet"), default="glm", help="gespeichertes Verfahren")
+    tt.add_argument("--vergleich", action="store_true", help="beide Verfahren bewerten (langsamer)")
+    tt.add_argument("-j", "--jobs", type=int, default=4)
+    tt.set_defaults(func=cmd_taxa_tf)
 
     a = p.parse_args(argv)
     return a.func(a)

@@ -1,5 +1,19 @@
 # Netzel-Projekt: kurzer Arbeitsstand
 
+## Stand 28.12.2026 (Branch `claude/taxa-transferfunktionen`, noch ohne PR)
+
+Der Nutzer hat die Priorität geändert: Der bitgenaue Nachbau der alten R-Läufe endet, stattdessen entsteht direkt
+die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
+
+- **Fertig:** Tests laufen unter Windows; Transferfunktionen für 13 Kinneret-Pollentypen trainiert und räumlich
+  geprüft, 11 davon brauchbar ([Bericht](../taxa_transferfunktionen.md)).
+- **Aktuell (wartet auf den Nutzer):** Zuordnung Pollentyp → Karten bestätigen
+  ([Entwurf](../../data/taxa/zuordnung_kinneret.toml)).
+- **Blockiert:** Trockenzeiger (*Artemisia*, Amaranthaceae, *Sarcopoterium*) haben nur Levante-Teilkarten.
+- **Als Nächstes:** Karten dafür beschaffen, dann Taxon-Modell im C++-Kern. Noch keine fossile Taxon-Rekonstruktion.
+
+## Früherer Stand
+
 Stand 30.10.2026. Vor Fortsetzung aktuellen PR-/Merge-Stand prüfen.
 Ziel: überprüfbare App für taxonbasierte Multiproxy-Klimarekonstruktionen
 europäischer Fundstellen, mit belegter Kalibrierung und Unsicherheiten.

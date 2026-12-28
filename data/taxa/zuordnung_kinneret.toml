@@ -1,0 +1,165 @@
+# ENTWURF: Zuordnung Pollentyp (Kerndaten Kinneret) -> Verbreitungskarten der Dissertation.
+# Vom Autor zu pruefen: je Eintrag "bestaetigt = true" setzen oder die Karten aendern, danach
+#   kinneret-recon taxa-tf data/taxa/zuordnung_kinneret.toml
+# Mehrere Karten werden vereinigt. Gross-/Kleinschreibung unterscheidet Karten: "Olea Europaea" ist die kleine
+# Levante-Karte, "Olea europaea" die europaeische. alternativen: weitere sinnvolle Kartenlisten, nur zum Vergleich.
+# "alt:" nennt den Kartennamen, den der alte Kinneret-Lauf benutzt hat (core_data_all_andrea_taxa_additional_sites.rdata).
+
+[[pollentyp]]
+name = "Olea europaea"
+karten = ["Olea europaea", "Olea Europaea"]
+begruendung = "gleiche Art, europaeische und Levante-Karte; alt: Olea europaea"
+
+[[pollentyp]]
+name = "Quercus calliprinos type"
+karten = ["Quercus ilex-type", "Quercus Calliprinos"]
+alternativen = [["Quercus evergreen", "Quercus Calliprinos"], ["Quercus coccifera", "Quercus Calliprinos"]]
+begruendung = "immergruene Eichen; Q. calliprinos gilt oft als Unterart von Q. coccifera; alt: Quercus evergreen"
+
+[[pollentyp]]
+name = "Quercus ithaburensis type"
+karten = ["Quercus cerris", "Quercus trojana", "Quercus Ithaburensis"]
+alternativen = [["Quercus deciduous", "Quercus Ithaburensis"], ["Quercus cerris"]]
+begruendung = "Sektion Cerris, zu der Q. ithaburensis gehoert; alle sommergruenen Eichen reichen bis Skandinavien; alt: Quercus cerris"
+
+[[pollentyp]]
+name = "Pistacia"
+karten = ["Pistacia Europe", "Pistacia lentiscus", "Pistacia Lentiscus"]
+alternativen = [["Pistacia lentiscus", "Pistacia Lentiscus"]]
+begruendung = "Pollen nur bis zur Gattung bestimmbar"
+
+[[pollentyp]]
+name = "Phillyrea"
+karten = ["Phillyrea", "Phillyrea Latifolia"]
+begruendung = "Gattungskarte plus Levante-Karte; alt: Phillyrea"
+
+[[pollentyp]]
+name = "Pinus"
+karten = ["Pinus halepensis", "Pinus brutia"]
+alternativen = [["Pinus halepensis", "Pinus brutia", "Pinus pinea"]]
+begruendung = "in der Levante heimische Kiefern; alt: Pinus cembra (Hochgebirgsart, unpassend)"
+
+[[pollentyp]]
+name = "Cupressaceae"
+karten = ["Juniperus oxycedrus", "Juniperus phoenicea"]
+begruendung = "mediterrane Wacholder; Cupressus hat keine Karte"
+
+[[pollentyp]]
+name = "Juglans regia"
+karten = ["Juglans sp."]
+begruendung = "einzige Juglans-Karte; angepflanzt, Klimabezug unsicher; alt: Juglans sp."
+
+[[pollentyp]]
+name = "Vitis"
+karten = ["Vitis sylvestris"]
+begruendung = "Wildform; Pollen in historischer Zeit ueberwiegend von Kulturreben; alt: Vitis sylvestris"
+
+[[pollentyp]]
+name = "Ericaceae"
+karten = ["Erica arborea", "Arbutus unedo"]
+begruendung = "mediterrane Vertreter; Anteil im Kern nur 0,01 %"
+
+[[pollentyp]]
+name = "Plantago"
+karten = ["Plantago lanceolata", "Plantago Lanceolata"]
+begruendung = "haeufigster Wegerich-Typ; auch Siedlungszeiger"
+
+[[pollentyp]]
+name = "Ephedra distachya type"
+karten = ["Ephedra distachya"]
+begruendung = "gleiche Art"
+
+[[pollentyp]]
+name = "Thalictrum"
+karten = ["Thalictrum aquilegifolium", "Thalictrum minus"]
+begruendung = "beide vorhandenen Artkarten"
+
+# Nur Levante-Teilkarten: ausserhalb ist das Vorkommen unbekannt, es gibt keine gueltigen Absenzen. Keine Funktion.
+[[pollentyp]]
+name = "Amaranthaceae"
+karten = ["Atriplex Halimus"]
+alternativen = [["Chenopodium glaucum"]]
+begruendung = "19 Zellen; alt: Chenopodium glaucum (Ruderalart bis Skandinavien, kein Steppenzeiger)"
+
+[[pollentyp]]
+name = "Artemisia"
+karten = ["Artemisia"]
+begruendung = "18 Zellen in der Levante, Gattung tatsaechlich in ganz Eurasien"
+
+[[pollentyp]]
+name = "Sarcopoterium spinosum type"
+karten = ["Sarcopoterium Spinosum"]
+begruendung = "18 Zellen in der Levante, tatsaechlich im ganzen oestlichen Mittelmeerraum"
+
+[[pollentyp]]
+name = "Ceratonia"
+karten = ["Ceratonia Siliqua"]
+begruendung = "12 Zellen in der Levante"
+
+[[pollentyp]]
+name = "Ziziphus type"
+karten = ["Ziziphus Spina-christi"]
+begruendung = "18 Zellen in der Levante"
+
+[[pollentyp]]
+name = "Acacia"
+karten = ["Acacia Raddiana/Tortilis"]
+begruendung = "10 Zellen in der Levante"
+
+[[pollentyp]]
+name = "Ephedra fragilis type"
+karten = ["Ephedra Aphylla"]
+begruendung = "21 Zellen in der Levante"
+
+# Keine passende Karte vorhanden
+[[pollentyp]]
+name = "Myrtus"
+karten = []
+
+[[pollentyp]]
+name = "Styrax"
+karten = []
+
+[[pollentyp]]
+name = "Tamarix"
+karten = []
+
+[[pollentyp]]
+name = "Asteroideae indet."
+karten = []
+
+[[pollentyp]]
+name = "Capparis"
+karten = []
+
+[[pollentyp]]
+name = "Centaurea"
+karten = []
+
+[[pollentyp]]
+name = "Cichorioideae"
+karten = []
+
+[[pollentyp]]
+name = "Cistaceae"
+karten = []
+
+[[pollentyp]]
+name = "Citrus"
+karten = []
+
+[[pollentyp]]
+name = "Geranium"
+karten = []
+
+[[pollentyp]]
+name = "Poaceae"
+karten = []
+
+[[pollentyp]]
+name = "Theligonum"
+karten = []
+
+[[pollentyp]]
+name = "Zygophyllum"
+karten = []

@@ -142,7 +142,7 @@ als Vergleich für das neue Modell.
 
 | Schritt | Inhalt | Abnahme |
 |---|---|---|
-| M0 | Daten D1–D5 einlesen und prüfen: Raster normiert, Klimagrößen einheitlich, Zuordnungstabelle vollständig, Altersmodelle normiert; Format `taxa_tf.npz` festlegen | Prüfbericht der Eingangsdaten; Abbildung der Transferfunktionen |
+| M0 (Transferfunktionen fertig, Zuordnung offen: [Bericht](taxa_transferfunktionen.md)) | Daten D1–D5 einlesen und prüfen: Raster normiert, Klimagrößen einheitlich, Zuordnungstabelle vollständig, Altersmodelle normiert; Format `taxa_tf.npz` festlegen | Prüfbericht der Eingangsdaten; Abbildung der Transferfunktionen |
 | M1 | **Taxa-Modell mit Paper-Kalibrierung:** `sampler.modell = "taxa"`, Raster-Transferfunktionen im Kern, Einheitsmatrix als Zuordnung, R1 nur mit AP, CRU-Anker ($T_\mathrm{ANN}$) | Fingerabdrücke unverändert, Tests grün; Prior-only-Lauf trifft die Priors; Kinneret im Vergleich mit Standard v3 (Verlauf von $P$, Niveaus, Abdeckung der Pollensumme) |
 | M2 | **Proxy-Modell R2** für die AP-Kurve | SBC mit synthetischen Referenzen (Ränge gleichverteilt); Vergleich R1 ↔ R2 (Rekonstruktion, $\rho$ gegen $R^2$) |
 | M3 | **Mehrere Proxys:** Referenzen als Liste (Größe, Vorzeichen, Fenster, Altersmodell); Soreq und Medstack | Leave-one-out je Referenz (wie gut sagt das Modell die ausgelassene Referenz vorher?); Konsistenz der Referenzen |

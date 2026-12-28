@@ -90,6 +90,7 @@ Rahmen (vom Autor festgelegt):
 | 29.10.2026 | Gesten (vom Autor gewünscht): Tippen oder Klicken in ein Diagramm zeigt nur die Werte, sonst nichts. Auf Touch-Geräten scrollt Wischen die Seite, kein Doppeltippen; mit der Maus Zoom-Rahmen und Doppelklick zum Zurücksetzen. Detail der Rekonstruktion über die Auswahl „Detail“ (App-Konzept Abschnitt 13) |
 | 29.10.2026 | Nächstes Vorhaben: Rekonstruktionen für Birkat Ram und das Tote Meer mit derselben Biom-Transferfunktion und eigenen Taxa-Gewichten; Alters-Tiefen-Unsicherheiten aus Netzel (2022); Plan in `docs/plan_standorte.md` |
 | 29.10.2026 | Ziel (vom Autor): Paper- und Dissertationsmodell verbinden, mathematisch sauber, ohne Biominformationen, mit mehreren Proxys. Dissertation 2.3–2.5, 3.2, 3.3 ausgewertet (`docs/abgleich_thesis.md`): Transferfunktionen der Taxa und mehrere Referenzen übernehmen, Pareto-Auswahl, Faltung und Gibbs-Auswahl nicht. Plan in `docs/plan_multiproxy.md` |
+| 28.12.2026 | Priorität geändert (vom Autor freigegeben): kein bitgenauer Nachbau der alten R-Läufe mehr, sondern direkt die Taxon-Methode. Transferfunktionen je Pollentyp ohne SMOTE (`docs/taxa_transferfunktionen.md`); Zuordnung noch zu bestätigen |
 | 27.10.2026 | Prior des rezenten Klimas einstellbar. Er bestimmt das absolute Niveau (bis 1,1 °C / 89 mm), der P-Verlauf ist robust |
 
 ## Offene Punkte
