@@ -59,8 +59,38 @@ eingecheckt) hing der rekonstruierte Niederschlagsverlauf stark davon ab, ob die
 (*r* zum Biom-Modell 0,83 mit, −0,14 ohne). Vor dem Einsatz im Modell braucht es deshalb vollständige Karten
 mindestens für *Artemisia*, Amaranthaceae und *Sarcopoterium*.
 
+## Datensuche für die Trockenzeiger (28.12.2026)
+
+Explorativ, noch nicht übernommen. Vorkommen: mindestens ein GBIF-Fund in der 0,5°-Zelle. Absenz: kein Fund, obwohl
+mindestens 20 Gefäßpflanzenfunde vorliegen (8.073 Zellen). Verfahren und Prüfung sonst wie oben (`glm`).
+
+| Pollentyp aus GBIF | Zellen | AUC | Brier-Gewinn | log-loss-Gewinn | P 5–95 % [mm] |
+| --- | --- | --- | --- | --- | --- |
+| *Sarcopoterium spinosum* | 248 | 0,92 | 0,07 | 0,30 | 355–1405 |
+| *Artemisia*, Steppenarten (*herba-alba*, *sieberi*) | 259 | 0,88 | 0,10 | 0,23 | 105–855 |
+| Amaranthaceae, Steppe (*Haloxylon*, *Anabasis*, *Noaea*, *Atriplex halimus*) | 1075 | 0,80 | 0,13 | 0,17 | 80–1955 |
+| *Quercus ithaburensis* | 162 | 0,89 | 0,00 | 0,23 | 455–1205 |
+| zum Vergleich: *Artemisia*, ganze Gattung | 5440 | 0,77 | 0,27 | 0,18 | 255–2230 |
+| zum Vergleich: Amaranthaceae, ganze Familie | 6324 | 0,75 | 0,08 | 0,08 | 155–2205 |
+
+- Mit höheren Schwellen (100 oder 500 Funde) bleiben die Aussagen für die ersten vier Zeilen gleich, der Brier-Gewinn
+  schwankt aber (z. B. *Sarcopoterium* 0,06 und 0,23).
+- **Schwäche von GBIF:** Von 732 Nahost-Zellen haben nur 383 mindestens 20 Pflanzenfunde. Die Funde liegen überwiegend
+  in Israel, bei *A. herba-alba* in Spanien (4.474 von 4.684); Syrien, Irak und Saudi-Arabien sind kaum erfasst.
+- Ganze Gattung bzw. Familie sind keine Trockenzeiger. Der Pollentyp umfasst sie aber: Die Beschränkung auf
+  Steppenarten ist eine fachliche Annahme für die Levante.
+
+| Quelle | Lizenz | Eignung |
+| --- | --- | --- |
+| [GBIF](https://www.gbif.org) | je Datensatz CC0, CC BY oder CC BY-NC | Nahost-Funde fast nur CC BY-NC; zum Zitieren Download mit DOI (Konto nötig) |
+| [EMPD2](https://doi.org/10.1594/PANGAEA.909130), moderne Pollenproben | CC BY 4.0 | misst den Pollentyp selbst, auch Poaceae und Cichorioideae. Laut Metadaten (GitHub, `meta.tsv`) 6.449 Proben im Fenster, 201 in Nahost, davon 1 in Israel; bei P < 300 mm 161 Proben in 44 Zellen, meist Iran |
+| [Atlas Florae Europaeae](https://tietopankki.luomus.fi/the-database-of-atlas-florae-europaeae/) | nicht frei, Anfrage und Gebühr | nur Europa, für die Levante ungeeignet |
+
+**Empfehlung:** GBIF für *Sarcopoterium* und *Quercus ithaburensis* übernehmen, für *Artemisia* und Amaranthaceae
+zusätzlich EMPD2 prüfen. Dort zählt nicht das bloße Vorkommen (Ferntransport), sondern ein Mindestanteil; ungetestet.
+
 ## Offen
 
 1. Zuordnung durch den Autor bestätigen (`bestaetigt = true`), vor allem *Quercus ithaburensis* type.
-2. Vollständige Verbreitungsdaten für die Trockenzeiger beschaffen.
+2. Trockenzeiger: Datenquelle wählen (Abschnitt Datensuche).
 3. Vorkommen einer Art ist nicht dasselbe wie ihr Pollen im Kern (Ferntransport, Pollenproduktion): im Modell prüfen.

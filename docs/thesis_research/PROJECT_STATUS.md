@@ -9,8 +9,9 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
   geprüft, 11 davon brauchbar ([Bericht](../taxa_transferfunktionen.md)).
 - **Aktuell (wartet auf den Nutzer):** Zuordnung Pollentyp → Karten bestätigen
   ([Entwurf](../../data/taxa/zuordnung_kinneret.toml)).
-- **Blockiert:** Trockenzeiger (*Artemisia*, Amaranthaceae, *Sarcopoterium*) haben nur Levante-Teilkarten.
-- **Als Nächstes:** Karten dafür beschaffen, dann Taxon-Modell im C++-Kern. Noch keine fossile Taxon-Rekonstruktion.
+- **Begonnen:** Ersatz für die Levante-Teilkarten der Trockenzeiger (*Artemisia*, Amaranthaceae, *Sarcopoterium*):
+  GBIF und EMPD2 sind geeignet, noch nichts übernommen ([Datensuche](../taxa_transferfunktionen.md)).
+- **Als Nächstes:** Trainingsdaten daraus aufbauen, dann Taxon-Modell im C++-Kern. Noch keine fossile Taxon-Rekonstruktion.
 
 ## Früherer Stand
 
