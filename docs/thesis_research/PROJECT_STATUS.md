@@ -27,10 +27,12 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
 - **Fertig:** privates Daten-Repo `TimonNetzel/kinneret_reconstruction_daten` (28.12.2026, vom Autor beauftragt) mit dem Inhalt von `_local_data/`.
   Damit laufen Birkat Ram und das Training der Transferfunktionen ohne `diss`: beide Repos klonen, `einrichten.sh` aus dem Daten-Repo ausführen.
   Unter Windows mit frischen Klonen geprüft, Ergebnisse bitgleich.
-- **Fertig:** Rechnen ohne den lokalen PC, für Kinneret geprüft. Branch gepusht, Tests unter Linux bestanden (Commit `19ea0e5`; der lange Vergleich
+- **Fertig:** Rechnen ohne den lokalen PC, für beide Standorte geprüft. Branch gepusht, Tests unter Linux bestanden (Commit `19ea0e5`; der lange Vergleich
   mit dem alten R-Code lief dort nicht). Der volle Kinneret-Lauf dauerte in einer Claude-Cloud-Sitzung 90 s; alle 24 verglichenen Mittel und
   Quantile weichen höchstens 4,3 mm bzw. 0,03 °C vom PC-Lauf ab, 0 von 38 Größen mit Konvergenzproblem.
-- **Offen:** Birkat Ram in der Cloud (braucht dort Zugriff auf das private Daten-Repo) und eine dauerhafte Ablage für Cloud-Ergebnisse.
+  Birkat Ram (Sitzung auf dem privaten Daten-Repo, Code dazu geklont): 89 s, 0 von 35 Größen auffällig, alle 24 Werte in den vorher
+  festgelegten Grenzen. Größte Abweichung 11,4 mm (erlaubt 15) beim 2,5-%-Quantil des Niederschlags für 6,5–9 ka, sonst höchstens 3,5 mm.
+- **Offen:** dauerhafte Ablage für Cloud-Ergebnisse; sie gehen bisher mit der Sitzung verloren.
 - **Wartet auf den Autor:** Freigabe der Rohdaten von Birkat Ram für das öffentliche Repo (bisher nur lokal und im privaten Daten-Repo), Zuordnung der Pollentypen
   ([Entwurf](../../data/taxa/zuordnung_birkat_ram.toml)), Klimaanker (588 mm im Umkreis oder 1042 mm am See).
 - **Nicht begonnen:** Totes Meer, Anzeige in der App.
