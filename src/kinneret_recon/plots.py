@@ -24,6 +24,7 @@ BIOME_LABELS = ["Med", "IT", "SA"]
 BIOME_COLS = ["#A2CD5A", "#EE8262", "#FFB90F"]
 # Beschriftungen der Original-Abbildungen wie im Paper (aufrecht, mit Index; bitidentisch zum Originalskript)
 T_LABEL = r"$\mathregular{T_{DJF}}$ [°C]"
+T_LABELS = {"T_DJF": T_LABEL, "T_ANN": r"$\mathregular{T_{ANN}}$ [°C]"}
 P_LABEL = r"$\mathregular{P_{ANN}}$ [mm]"
 # Beschriftungen der neuen Abbildungen (Diagnostik, Vergleiche) in LaTeX-Schreibweise wie in der App
 T_TEX = r"$T_\mathrm{DJF}$ [°C]"
@@ -65,7 +66,7 @@ def plot_reconstruction(setup: Setup, res: Results, outdir: Path):
 
     fig, axs = plt.subplots(2, 1, figsize=(10, 8))
     for ax, img, ext, q, title, ylab in (
-        (axs[0], t_img, [tr[lo_id], tr[hi_id]], t_q, "(a) Temperature", T_LABEL),
+        (axs[0], t_img, [tr[lo_id], tr[hi_id]], t_q, "(a) Temperature", T_LABELS[setup.temp_name]),
         (axs[1], p_img, [res.pann_grid[plo_id], res.pann_grid[phi_id]], p_q, "(b) Precipitation", P_LABEL),
     ):
         im = ax.imshow(img, cmap=cmap, extent=[age.min(), age.max(), *ext], interpolation="none", aspect="auto")
@@ -162,7 +163,8 @@ def plot_calibration(setup: Setup, post: Posterior, outdir: Path):
     dims, tr, pr = len(inp.temp_range), inp.temp_range, inp.pann_range
     panels = [
         (post.pooled("recent_temp"), np.linspace(tr.min(), tr.max(), dims),
-         lambda x: norm.pdf(x, setup.temp_mean, setup.temp_sd), np.linspace(tr.min(), tr.max(), 1000), (0, 20), T_LABEL,
+         lambda x: norm.pdf(x, setup.temp_mean, setup.temp_sd), np.linspace(tr.min(), tr.max(), 1000), (0, 20) if setup.taxa_tf is None else (5, 30),
+         T_LABELS[setup.temp_name],
          "(a) Temperature"),
         (post.pooled("recent_pann"), np.linspace(pr.min(), pr.max(), dims),
          lambda x: gamma.pdf(x, setup.pann_shape, scale=1 / setup.pann_rate), np.linspace(pr.min(), pr.max(), 1000),

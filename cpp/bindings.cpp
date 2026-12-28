@@ -38,10 +38,22 @@ static kr::Model make_model(py::dict d) {
     m.spectrum = to_vec<double>(spectrum);
     m.assign = to_vec<double>(assign);
     m.ap = to_vec<double>(d["ap"].cast<darr>());
-    m.nnet.in_hidden = to_vec<double>(d["wts_in_hidden"].cast<darr>());
-    m.nnet.hidden_out = to_vec<double>(d["wts_hidden_out"].cast<darr>());
-    m.nnet.bias_hidden = to_vec<double>(d["wts_bias_hidden"].cast<darr>());
-    m.nnet.bias_out = to_vec<double>(d["wts_bias_out"].cast<darr>());
+    if (d.contains("taxa_log_l")) {
+        darr l = d["taxa_log_l"].cast<darr>();
+        if (l.ndim() != 3) throw std::invalid_argument("taxa_log_l muss 3D sein (Taxon, P, T)");
+        m.taxa_tf.log_l = to_vec<double>(l);
+        m.taxa_tf.n_p = static_cast<size_t>(l.shape(1));
+        m.taxa_tf.n_t = static_cast<size_t>(l.shape(2));
+        m.taxa_tf.t0 = d["taxa_t0"].cast<double>();
+        m.taxa_tf.dt = d["taxa_dt"].cast<double>();
+        m.taxa_tf.p0 = d["taxa_p0"].cast<double>();
+        m.taxa_tf.dp = d["taxa_dp"].cast<double>();
+    } else {
+        m.nnet.in_hidden = to_vec<double>(d["wts_in_hidden"].cast<darr>());
+        m.nnet.hidden_out = to_vec<double>(d["wts_hidden_out"].cast<darr>());
+        m.nnet.bias_hidden = to_vec<double>(d["wts_bias_hidden"].cast<darr>());
+        m.nnet.bias_out = to_vec<double>(d["wts_bias_out"].cast<darr>());
+    }
     m.normal_params = to_vec<double>(d["normal_params"].cast<darr>());
     m.dirichlet_spread = d["dirichlet_spread"].cast<double>();
     m.jeffreys = to_vec<double>(d["jeffreys"].cast<darr>());
@@ -65,6 +77,7 @@ static kr::Options make_options(py::dict d) {
     kr::Options o;
     if (d.contains("dirichlet_hastings_fix")) o.dirichlet_hastings_fix = d["dirichlet_hastings_fix"].cast<bool>();
     if (d.contains("use_calibration")) o.use_calibration = d["use_calibration"].cast<bool>();
+    if (d.contains("use_ap")) o.use_ap = d["use_ap"].cast<bool>();
     if (d.contains("use_tf_likelihood")) o.use_tf_likelihood = d["use_tf_likelihood"].cast<bool>();
     if (d.contains("use_taxa_prior")) o.use_taxa_prior = d["use_taxa_prior"].cast<bool>();
     if (d.contains("tf_normal_prior")) o.tf_normal_prior = d["tf_normal_prior"].cast<bool>();

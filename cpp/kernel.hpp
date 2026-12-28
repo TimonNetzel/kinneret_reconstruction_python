@@ -16,6 +16,9 @@
 //   * Phi^-1 in doppelter statt einfacher Genauigkeit,
 //   * Anzahl der Biome und Groesse des neuronalen Netzes nicht mehr fest verdrahtet,
 //   * nur ausgewaehlte Iterationen werden gespeichert.
+//
+// Taxon-Modell (docs/plan_multiproxy.md, Option sampler.modell = "taxa"): jedes Taxon hat eigene Klimawerte; statt
+// p(B=j | T_j, P_j) steht in der Zielverteilung Pr(Taxon k kommt vor | T_k, P_k) aus einem Raster.
 #pragma once
 
 #include <algorithm>
@@ -247,6 +250,25 @@ struct Nnet {
     }
 };
 
+// Transferfunktionen des Taxon-Modells: log Pr(Taxon k kommt vor | T, P) auf einem gleichmaessigen Klimaraster
+struct TaxaTf {
+    vector<double> log_l;  // K x n_p x n_t (zeilenweise); leer: Biom-Modell mit neuronalem Netz
+    size_t n_t = 0, n_p = 0;
+    double t0 = 0, dt = 1, p0 = 0, dp = 1;
+
+    bool active() const { return !log_l.empty(); }
+
+    // bilineare Interpolation; ausserhalb des Rasters gilt der Randwert
+    double log_prob(double t, double p, size_t k) const {
+        const double x = std::min(std::max((t - t0) / dt, 0.0), static_cast<double>(n_t - 1));
+        const double y = std::min(std::max((p - p0) / dp, 0.0), static_cast<double>(n_p - 1));
+        const size_t i = std::min(static_cast<size_t>(x), n_t - 2), j = std::min(static_cast<size_t>(y), n_p - 2);
+        const double fx = x - i, fy = y - j;
+        const double* g = &log_l[(k * n_p + j) * n_t + i];
+        return (1 - fy) * ((1 - fx) * g[0] + fx * g[1]) + fy * ((1 - fx) * g[n_t] + fx * g[n_t + 1]);
+    }
+};
+
 struct Model {
     // Kerndaten (zeilenweise): spectrum A x K, assign K x B, ap A
     int n_age = 0, n_taxa = 0, n_biomes = 0;
@@ -254,6 +276,8 @@ struct Model {
     // Transferfunktion und Normierung (mu_T, sd_T, Gamma-Form, Gamma-Rate fuer sqrt(P))
     Nnet nnet;
     vector<double> normal_params;
+    // Taxon-Modell: jedes Taxon ist seine eigene Gruppe (n_biomes = n_taxa, assign = Einheitsmatrix)
+    TaxaTf taxa_tf;
     // Vorschlagsverteilungen
     double dirichlet_spread = 0.0;
     vector<double> jeffreys;
@@ -271,6 +295,16 @@ struct Model {
             tf_sd.size() != 2 * B || tf_lower.size() != 2 * B || tf_upper.size() != 2 * B || normal_params.size() != 4 ||
             (!ap_mask.empty() && ap_mask.size() != A))
             throw std::invalid_argument("inkonsistente Modelldimensionen");
+        if (taxa_tf.active()) {
+            if (K != B || taxa_tf.n_t < 2 || taxa_tf.n_p < 2 || !(taxa_tf.dt > 0) || !(taxa_tf.dp > 0) ||
+                taxa_tf.log_l.size() != K * taxa_tf.n_t * taxa_tf.n_p)
+                throw std::invalid_argument("inkonsistente Transferfunktionen der Taxa");
+            for (size_t k = 0; k < K; ++k)
+                for (size_t b = 0; b < B; ++b)
+                    if (assign[k * B + b] != (k == b ? 1.0 : 0.0))
+                        throw std::invalid_argument("Taxon-Modell: assign muss die Einheitsmatrix sein");
+            return;  // kein neuronales Netz
+        }
         if (nnet.n_hidden() > 64 || nnet.n_out() > 64 || nnet.n_out() < B ||
             nnet.in_hidden.size() != 2 * nnet.n_hidden() || nnet.hidden_out.size() != nnet.n_hidden() * nnet.n_out())
             throw std::invalid_argument("inkonsistente Netzgewichte");
@@ -285,6 +319,12 @@ struct Model {
         for (int a = 0; a < n_age; ++a) {
             double* row = &out[static_cast<size_t>(a) * n_biomes];
             const double* sp = &spectrum[static_cast<size_t>(a) * n_taxa];
+            if (taxa_tf.active()) {  // Einheitsmatrix: p_ak = s_ak w_k / Summe
+                double s = 0.0;
+                for (int k = 0; k < n_taxa; ++k) s += row[k] = sp[k] * w[k];
+                for (int k = 0; k < n_taxa; ++k) row[k] /= s;
+                continue;
+            }
             for (int k = 0; k < n_taxa; ++k) {
                 const double sw = sp[k] * w[k];
                 if (sw == 0.0) continue;
@@ -329,6 +369,7 @@ struct Options {
     bool dirichlet_hastings_fix = true;  // kappa in der Hastings-Korrektur des Dirichlet-Vorschlags
     // Terme der Zielverteilung einzeln abschaltbar (fuer Validierungslaeufe, z. B. "nur Prior")
     bool use_calibration = true;
+    bool use_ap = true;  // Beta-Term fuer R2 mit der Baumpollenkurve (Teil der Kalibrierung)
     bool use_tf_likelihood = true;
     bool use_taxa_prior = true;
     // Gl. (14) des Papers als Prior: N_t(c; mu(psi), sigma(psi), a, b) in der Zielverteilung
@@ -381,14 +422,16 @@ public:
         m_.derived(s.w, s.c, ratios_, s.r2, s.t0, s.p0);
         double lt = 0.0;
         if (o_.use_calibration) {
-            lt += log_beta_pdf(s.r2, m_.beta_s1, m_.beta_s2);
+            if (o_.use_ap) lt += log_beta_pdf(s.r2, m_.beta_s1, m_.beta_s2);
             lt += log_norm_pdf(s.t0, m_.temp_mean, m_.temp_sd);
             lt += log_gamma_pdf(s.p0, m_.pann_shape, m_.pann_rate);
         }
         lt += log_prior_weights(s);
         if (o_.use_tf_likelihood) {
             const int B = m_.n_biomes;
-            for (int b = 0; b < B; ++b)
+            if (m_.taxa_tf.active())
+                for (int k = 0; k < B; ++k) lt += m_.taxa_tf.log_prob(s.c[k], s.c[k + B], k);
+            else for (int b = 0; b < B; ++b)
                 lt += m_.nnet.log_prob(m_.norm_temp(s.c[b]), m_.norm_pann(s.c[b + B]), b);
         }
         if (o_.tf_normal_prior)

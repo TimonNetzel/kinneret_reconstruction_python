@@ -136,7 +136,7 @@ def cmd_cru_prior(a: argparse.Namespace) -> int:
         s = cru.PriorSettings.fuer_standort(
             st, **kw, radius_km=radius, period=tuple(a.period),
             target_period=None if a.no_target_period else tuple(a.target_period), lapse_rate=a.lapse_rate,
-            extra_temp_sd=a.extra_temp_sd, extra_pann_rel_sd=a.extra_pann_rel_sd)
+            extra_temp_sd=a.extra_temp_sd, extra_pann_rel_sd=a.extra_pann_rel_sd, temperatur=a.temperatur)
         res = cru.recent_prior(data, s)
         print(res.table())
         rows.append(res)
@@ -508,6 +508,8 @@ def main(argv=None) -> int:
     q.add_argument("--alt-radii", type=float, nargs="+", help="alternative Radien fuer die Repraesentativitaet [km]")
     q.add_argument("--extra-temp-sd", type=float, default=0.0, help="zusaetzlicher Fehler fuer T [degC]")
     q.add_argument("--extra-pann-rel-sd", type=float, default=0.0, help="zusaetzlicher relativer Fehler fuer P")
+    q.add_argument("--temperatur", choices=("djf", "ann"), default="djf",
+                   help="djf: Winter (Biom-Modell), ann: Jahresmittel (Taxon-Modell)")
     q.add_argument("--toml", help="Prior als [sampler]-Abschnitt in diese Datei schreiben")
     q.add_argument("--json", help="alle Kennzahlen als JSON")
     q.add_argument("--cells", help="beteiligte Gitterzellen mit Gewichten als CSV")

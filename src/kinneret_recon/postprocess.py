@@ -134,7 +134,7 @@ def postprocess(setup: Setup, post: Posterior, cfg: PostprocessConfig, prior: Po
     tf = post.pooled("tf_sample")
 
     temp_grid = np.linspace(inp.temp_range.min(), inp.temp_range.max(), dims)
-    pann_grid = np.linspace(0, LINEAR_PANN_MAX, dims)
+    pann_grid = np.linspace(0, LINEAR_PANN_MAX if setup.taxa_tf is None else inp.pann_range.max(), dims)
     biome_grid = np.linspace(0, 1, dims)
     # Das Original interpoliert die T-Dichten mit inp.temp_range als Stuetzstellen
     temp_axis_kde = inp.temp_range

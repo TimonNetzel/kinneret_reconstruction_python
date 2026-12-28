@@ -8,10 +8,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .data import CULTIVATED_TAXA
+
 # Prior des rezenten Klimas der Voreinstellung (seit v3): CRU TS 4.07, 1961-1990, Einzugsgebiet 50 km um den See,
 # Gauss-Gewichtung; Sd = Unsicherheit des Gebietsmittels (kinneret-recon cru-prior -r 50, Pruefbericht 3.9)
 CRU_PRIOR_50KM = {"recent_temp_mean": 11.09, "recent_temp_sd": 0.87,
                   "recent_pann_mean": 521.8, "recent_pann_sd": 41.4}
+# dasselbe mit Jahresmittel T_ANN statt T_DJF, fuer das Taxon-Modell (kinneret-recon cru-prior -r 50 --temperatur ann)
+CRU_PRIOR_50KM_TANN = {**CRU_PRIOR_50KM, "recent_temp_mean": 18.67, "recent_temp_sd": 1.20}
 # Wert in TOML-Dateien fuer None beim Prior des rezenten Klimas ("aus den Eingangsdaten"); TOML kennt kein None, und
 # ein weggelassener Eintrag bedeutet seit v3 CRU_PRIOR_50KM
 AUS_DATEN = "daten"
@@ -74,6 +78,16 @@ class SamplerConfig:
     use_calibration: bool = True
     use_tf_likelihood: bool = True
     use_taxa_prior: bool = True
+    # Modell: "biom" (Paper: Klimawerte je Biom, neuronales Netz, T_DJF) oder "taxa" (Klimawerte je Pollentyp aus
+    # eigenen Transferfunktionen, T_ANN; docs/plan_multiproxy.md, M1). Die folgenden Felder gelten nur fuer "taxa" und
+    # gehen nur in den Fingerabdruck ein, wenn sie von der Voreinstellung abweichen (katalog.ZUSATZFELDER).
+    modell: str = "biom"
+    taxa_tf: str = "data/taxa/transferfunktionen.npz"  # relativ zum Projektverzeichnis
+    taxa_tf_sha256: str = ""  # Pruefsumme der Datei; gesetzt: wird beim Laden verlangt
+    taxa: tuple[str, ...] = ()  # genau diese Taxa; leer: Vorauswahl nach den beiden folgenden Feldern
+    taxa_mindestanteil: float = 0.005  # mittlerer Anteil an der Pollensumme
+    taxa_ohne: tuple[str, ...] = CULTIVATED_TAXA  # Kulturbaeume: Anteile auch vom Anbau bestimmt
+    use_ap: bool = True  # R2 mit der Baumpollenkurve (False: nur rezentes Klima als Kalibrierung)
 
 
 @dataclass
@@ -109,12 +123,14 @@ class Config:
     def from_dict(cls, d: dict[str, Any]) -> "Config":
         d = dict(d)
         sd = dict(d.pop("sampler", {}))
-        for k in ("tf_bound_probs", "ap_exclude_taxa", "calibration_age_range"):
+        for k in ("tf_bound_probs", "ap_exclude_taxa", "calibration_age_range", "taxa", "taxa_ohne"):
             if sd.get(k) is not None:
                 sd[k] = tuple(sd[k])
         for k in CRU_PRIOR_50KM:
             if sd.get(k) == AUS_DATEN:
                 sd[k] = None
+        if sd.get("modell") == "taxa":
+            sd = {**CRU_PRIOR_50KM_TANN, **sd}
         sampler = SamplerConfig(**sd)
         post = PostprocessConfig(**d.pop("postprocess", {}))
         cfg = cls(sampler=sampler, postprocess=post, **d)
@@ -130,6 +146,16 @@ class Config:
         s = self.sampler
         if s.kernel not in ("corrected", "legacy"):
             raise ValueError("sampler.kernel muss 'corrected' oder 'legacy' sein")
+        if s.modell not in ("biom", "taxa"):
+            raise ValueError("sampler.modell muss 'biom' oder 'taxa' sein")
+        if s.modell == "taxa":
+            if s.kernel == "legacy":
+                raise ValueError("modell = 'taxa' gibt es nur fuer kernel = 'corrected'")
+            if s.recent_temp_mean in (None, CRU_PRIOR_50KM["recent_temp_mean"]):
+                raise ValueError("modell = 'taxa' rechnet mit T_ANN: recent_temp_mean/_sd als Jahresmittel angeben "
+                                 "(config.CRU_PRIOR_50KM_TANN)")
+            if not 0 <= s.taxa_mindestanteil < 1:
+                raise ValueError("sampler.taxa_mindestanteil muss in [0, 1) liegen")
         if s.kernel == "legacy" and s.n_chains != 1:
             raise ValueError("der Original-Sampler laeuft nur mit einer Kette (n_chains = 1)")
         if not 0 <= s.burn_in < s.sample_length or s.thin < 1:

@@ -14,11 +14,13 @@ from pathlib import Path
 import numpy as np
 
 from . import __version__, diagnostics, sampler
-from .config import AUS_DATEN, CRU_PRIOR_50KM, Config
+from .config import AUS_DATEN, CRU_PRIOR_50KM, Config, SamplerConfig
 from .data import load_inputs
+from .katalog import ZUSATZFELDER
 from .model import Setup, build_setup
 from .postprocess import Results, postprocess
 from .sampler import Posterior
+from .taxa_modell import tf_hash
 
 
 @dataclass
@@ -61,6 +63,9 @@ def write_toml(cfg: Config, path: Path) -> None:
     lines = [f"{k} = {_toml_value(v)}" for k, v in d.items() if not isinstance(v, dict) and v is not None]
     for sec, vals in d.items():
         if isinstance(vals, dict):
+            if vals.get("modell") == "biom":  # Dateien der bisherigen Laeufe bleiben unveraendert
+                vorgabe = dataclasses.asdict(SamplerConfig())
+                vals = {k: v for k, v in vals.items() if k not in ZUSATZFELDER or v != vorgabe[k]}
             lines.append(f"\n[{sec}]")
             for k, v in vals.items():
                 if v is None and sec == "sampler" and k in CRU_PRIOR_50KM:
@@ -77,8 +82,10 @@ def write_csv(rows: list[dict], path: Path) -> None:
         w.writerows(rows)
 
 
-def reconstruction_table(res: Results, kind: str = "age") -> list[dict]:
+def reconstruction_table(res: Results, kind: str = "age", setup: Setup | None = None) -> list[dict]:
     """Quantile der Rekonstruktion je Alter bzw. Tiefe (aus den Stichproben)."""
+    temp = "T_DJF" if setup is None else setup.temp_name
+    taxa = None if setup is None or setup.taxa_tf is None else setup.taxa_tf.namen
     x = res.age if kind == "age" else res.depth
     t, p, b = getattr(res, f"temp_{kind}"), getattr(res, f"pann_{kind}"), getattr(res, f"biomes_{kind}")
     probs = [0.025, 0.25, 0.5, 0.75, 0.975]
@@ -88,13 +95,13 @@ def reconstruction_table(res: Results, kind: str = "age") -> list[dict]:
     for i in range(len(x)):
         row = {("age_cal_BP" if kind == "age" else "depth_cm"): float(x[i])}
         for j, pr in enumerate(probs):
-            row[f"T_DJF_q{pr * 100:g}"] = round(float(tq[j, i]), 4)
-        row["T_DJF_mean"] = round(float(t[:, i].mean()), 4)
+            row[f"{temp}_q{pr * 100:g}"] = round(float(tq[j, i]), 4)
+        row[f"{temp}_mean"] = round(float(t[:, i].mean()), 4)
         for j, pr in enumerate(probs):
             row[f"P_ANN_q{pr * 100:g}"] = round(float(pq[j, i]), 2)
         row["P_ANN_mean"] = round(float(p[:, i].mean()), 2)
         for k in range(bm.shape[1]):
-            row[f"biome{k + 1}_median"] = round(float(bm[i, k]), 5)
+            row[f"biome{k + 1}_median" if taxa is None else f"anteil_{taxa[k]}_median"] = round(float(bm[i, k]), 5)
         rows.append(row)
     return rows
 
@@ -109,7 +116,11 @@ def execute(cfg: Config, root: Path | None = None, log=print, reuse: Path | None
 
     t = time.perf_counter()
     inputs = load_inputs(root / cfg.data_dir)
-    setup = build_setup(inputs, cfg.sampler)
+    if cfg.sampler.modell == "taxa" and not cfg.sampler.taxa_tf_sha256:  # im Ergebnis festhalten, womit gerechnet wurde
+        cfg = dataclasses.replace(cfg, sampler=dataclasses.replace(
+            cfg.sampler, taxa_tf_sha256=tf_hash(root / cfg.sampler.taxa_tf)))
+    setup = build_setup(inputs, cfg.sampler, root)
+    inputs_modell = setup.inputs  # im Taxon-Modell auf die gewaehlten Taxa beschraenkt
     timings["vorbereitung"] = time.perf_counter() - t
 
     s = cfg.sampler
@@ -140,7 +151,7 @@ def execute(cfg: Config, root: Path | None = None, log=print, reuse: Path | None
         t = time.perf_counter()
         ps = dataclasses.replace(s, kernel="corrected", use_calibration=False, seed=s.seed + 1,
                                  weights_proposal="log_gamma", dirichlet_hastings_fix=True)
-        prior = sampler.run(build_setup(inputs, ps), ps, cfg.postprocess.n_threads)
+        prior = sampler.run(build_setup(inputs, ps, root), ps, cfg.postprocess.n_threads)
         prior.save(outdir / "prior.npz")
         timings["prior_lauf"] = time.perf_counter() - t
 
@@ -148,13 +159,15 @@ def execute(cfg: Config, root: Path | None = None, log=print, reuse: Path | None
     res = postprocess(setup, post, cfg.postprocess, prior)
     timings["auswertung"] = time.perf_counter() - t
     res.save(outdir / "results.npz")
-    write_csv(reconstruction_table(res, "age"), outdir / "rekonstruktion_alter.csv")
-    write_csv(reconstruction_table(res, "depth"), outdir / "rekonstruktion_tiefe.csv")
+    write_csv(reconstruction_table(res, "age", setup), outdir / "rekonstruktion_alter.csv")
+    write_csv(reconstruction_table(res, "depth", setup), outdir / "rekonstruktion_tiefe.csv")
 
     from .plots import BIOME_LABELS
 
     t = time.perf_counter()
-    summary = diagnostics.summarize(post, list(inputs.taxa_names), BIOME_LABELS[: setup.num_biomes])
+    summary = diagnostics.summarize(
+        post, list(inputs_modell.taxa_names),
+        BIOME_LABELS[: setup.num_biomes] if setup.taxa_tf is None else setup.taxa_tf.namen)
     timings["diagnostik"] = time.perf_counter() - t
     write_csv(summary, outdir / "diagnostik.csv")
     bad = [r["parameter"] for r in summary if not (r["rhat"] <= 1.01 and r["ess_bulk"] >= 400)]
@@ -163,7 +176,10 @@ def execute(cfg: Config, root: Path | None = None, log=print, reuse: Path | None
 
     run = Run(cfg, setup, post, res, summary, outdir, timings)
     if cfg.plots:
-        from .plots import all_figures
+        if setup.taxa_tf is None:
+            from .plots import all_figures
+        else:
+            from .taxa_modell import alle_abbildungen as all_figures
 
         t = time.perf_counter()
         run.figures = all_figures(setup, post, res, summary, outdir / "plots")
@@ -183,7 +199,10 @@ def execute(cfg: Config, root: Path | None = None, log=print, reuse: Path | None
     (outdir / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
 
     if cfg.report:
-        from .report import write_report
+        if setup.taxa_tf is None:
+            from .report import write_report
+        else:
+            from .taxa_modell import schreibe_bericht as write_report
 
         write_report(run, outdir / "bericht.html")
     log(f"Ergebnisse in {outdir}")

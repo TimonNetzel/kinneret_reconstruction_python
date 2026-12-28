@@ -121,6 +121,7 @@ def run_corrected(setup: Setup, cfg: SamplerConfig, n_threads: int = 0) -> Poste
     options = dict(
         dirichlet_hastings_fix=cfg.dirichlet_hastings_fix,
         use_calibration=cfg.use_calibration,
+        use_ap=cfg.use_ap,
         use_tf_likelihood=cfg.use_tf_likelihood,
         use_taxa_prior=cfg.use_taxa_prior,
         tf_normal_prior=cfg.tf_normal_prior,

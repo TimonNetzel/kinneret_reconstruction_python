@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .config import CRU_PRIOR_50KM, Config
+from .config import CRU_PRIOR_50KM, Config, SamplerConfig
 
 # Texte (Titel, Beschreibungen, Bezeichnungen) duerfen Formeln in LaTeX-Schreibweise enthalten, z. B.
 # "$T_\\mathrm{DJF}$"; die App setzt sie um (formel.py, app/kern.js).
@@ -29,6 +29,8 @@ SPRACHEN = ("de", "en")
 LAUFZEIT_FELDER = ("sampler.sample_length", "sampler.burn_in", "sampler.thin", "sampler.seed")
 # Felder ohne Einfluss auf die Ergebnisse
 NEUTRALE_FELDER = ("output_dir", "plots", "report", "postprocess.n_threads")
+# Spaeter hinzugekommene Felder: gehen nur ein, wenn sie von der Voreinstellung abweichen (alte Fingerabdruecke bleiben)
+ZUSATZFELDER = ("modell", "taxa_tf", "taxa_tf_sha256", "taxa", "taxa_mindestanteil", "taxa_ohne", "use_ap")
 # Prior des rezenten Klimas: None bedeutet "aus den Eingangsdaten" (inputs.recent_climate in dieser Reihenfolge)
 RECENT_FELDER = ("sampler.recent_temp_mean", "sampler.recent_temp_sd", "sampler.recent_pann_mean",
                  "sampler.recent_pann_sd")
@@ -327,6 +329,10 @@ def flache_einstellungen(cfg: Config, recent_climate=None) -> dict[str, Any]:
             out[k] = v
     for k in NEUTRALE_FELDER:
         out.pop(k, None)
+    vorgabe = SamplerConfig()
+    for k in ZUSATZFELDER:
+        if out[f"sampler.{k}"] == getattr(vorgabe, k):
+            del out[f"sampler.{k}"]
     if recent_climate is not None:
         for k, rc in zip(RECENT_FELDER, recent_climate):
             if out[k] is None:

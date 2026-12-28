@@ -218,13 +218,15 @@ def catchment_weights(lat: np.ndarray, lon: np.ndarray, valid: np.ndarray, radiu
 
 # --------------------------------------------------------------------------- Prior
 
-def seasonal_series(data: CruData, y0: int, y1: int):
-    """T_DJF (Dezember des Vorjahrs, Januar, Februar) und P_ANN je Jahr y0..y1: (n, n_lat, n_lon)."""
+def seasonal_series(data: CruData, y0: int, y1: int, temperatur: str = "djf"):
+    """T_DJF (Dezember des Vorjahrs, Januar, Februar) oder T_ANN ("ann") und P_ANN je Jahr y0..y1: (n, n_lat, n_lon)."""
     if y0 - 1 < data.years[0] or y1 > data.years[-1]:
         raise ValueError(f"Zeitraum {y0}-{y1} nicht im Ausschnitt ({data.years[0] + 1}-{data.years[-1]})")
     i = np.arange(y0, y1 + 1) - data.years[0]
     t = (data.tmp[i - 1, 11] + data.tmp[i, 0] + data.tmp[i, 1]) / 3.0
     p = data.pre[i].sum(axis=1)
+    if temperatur == "ann":
+        return data.tmp[i].mean(axis=1).astype(float), p.astype(float), data.stn_tmp[i], data.stn_pre[i]
     stn = np.stack([data.stn_tmp[i - 1, 11], data.stn_tmp[i, 0], data.stn_tmp[i, 1]], axis=1)
     return t.astype(float), p.astype(float), stn, data.stn_pre[i]
 
@@ -262,6 +264,7 @@ class PriorSettings:
     # zusaetzliche Fehlerkomponente: T absolut [Grad C], P relativ zum Mittel
     extra_temp_sd: float = 0.0
     extra_pann_rel_sd: float = 0.0
+    temperatur: str = "djf"  # "djf": Winter (Biom-Modell), "ann": Jahresmittel (Taxon-Modell)
 
     @classmethod
     def fuer_standort(cls, st, **kw) -> "PriorSettings":
@@ -302,7 +305,7 @@ class PriorResult:
                  f"{self.n_cells} Zellen mit Gewicht > 1 %; CRU TS 4.07 {s.period[0]}-{s.period[1]}"
                  + (f"; Hoehenkorrektur {s.lapse_rate:g} degC/km auf {s.ref_elevation:g} m" if s.lapse_rate else "")]
         for name, m, sd, comp, spat, cl2, unit, fmt in (
-                ("T_DJF", self.temp_mean, self.temp_sd, self.temp_components, self.temp_spatial_sd, self.temp_cl2, "degC", ".2f"),
+                (f"T_{s.temperatur.upper()}", self.temp_mean, self.temp_sd, self.temp_components, self.temp_spatial_sd, self.temp_cl2, "degC", ".2f"),
                 ("P_ANN", self.pann_mean, self.pann_sd, self.pann_components, self.pann_spatial_sd, self.pann_cl2, "mm", ".1f")):
             parts = ", ".join(f"{k} {v:{fmt}}" for k, v in comp.items())
             lines.append(f"  {name}: {m:{fmt}} +- {sd:{fmt}} {unit}  (Komponenten: {parts}; "
@@ -314,7 +317,7 @@ class PriorResult:
         return (f"# Prior des rezenten Klimas: CRU TS 4.07 {s.period[0]}-{s.period[1]}, Radius {s.radius_km:g} km "
                 f"um ({s.center[0]}, {s.center[1]}),\n# Gewichtung {s.kernel}"
                 + (f", Hoehenkorrektur {s.lapse_rate:g} degC/km auf {s.ref_elevation:g} m" if s.lapse_rate else "")
-                + f"; berechnet mit kinneret-recon cru-prior\n[sampler]\n"
+                + f"; T_{s.temperatur.upper()}; berechnet mit kinneret-recon cru-prior\n[sampler]\n"
                 f"recent_temp_mean = {self.temp_mean:.2f}\nrecent_temp_sd = {self.temp_sd:.2f}\n"
                 f"recent_pann_mean = {self.pann_mean:.1f}\nrecent_pann_sd = {self.pann_sd:.1f}\n")
 
@@ -329,7 +332,7 @@ def _area_mean(field_: np.ndarray, w: np.ndarray) -> np.ndarray:
 
 
 def _cl2_means(data: CruData, s: PriorSettings) -> tuple[float, float]:
-    t = data.tmp10[[11, 0, 1]].mean(axis=0)
+    t = (data.tmp10 if s.temperatur == "ann" else data.tmp10[[11, 0, 1]]).mean(axis=0)
     p = data.pre10.sum(axis=0)
     t = _lapse(t, data.elv10, s.lapse_rate, s.ref_elevation)
     valid = np.isfinite(t) & np.isfinite(p)
@@ -339,12 +342,12 @@ def _cl2_means(data: CruData, s: PriorSettings) -> tuple[float, float]:
 
 def recent_prior(data: CruData, s: PriorSettings) -> PriorResult:
     elev = data.elevation()
-    t_y, p_y, stn_t, stn_p = seasonal_series(data, *s.period)
+    t_y, p_y, stn_t, stn_p = seasonal_series(data, *s.period, s.temperatur)
     t_y = _lapse(t_y, elev, s.lapse_rate, s.ref_elevation)
     valid = np.isfinite(t_y).all(axis=0) & np.isfinite(p_y).all(axis=0)
 
     def means(radius, kernel, period=s.period):
-        ty, py, _, _ = seasonal_series(data, *period)
+        ty, py, _, _ = seasonal_series(data, *period, s.temperatur)
         ty = _lapse(ty, elev, s.lapse_rate, s.ref_elevation)
         w = catchment_weights(data.lat, data.lon, valid, radius, kernel, s.center)
         return float(_area_mean(np.where(valid, ty, 0), w).mean()), float(_area_mean(np.where(valid, py, 0), w).mean())
@@ -378,7 +381,8 @@ def recent_prior(data: CruData, s: PriorSettings) -> PriorResult:
     spatial = lambda c: float(np.sqrt(np.sum(wv * (c[valid] - np.sum(wv * c[valid])) ** 2)))
     cells = [dict(lat=float(data.lat[i]), lon=float(data.lon[j]), gewicht=float(w[i, j]),
                   entfernung_km=float(distance_km(s.center[0], s.center[1], data.lat[i], data.lon[j])),
-                  hoehe_m=float(elev[i, j]), T_DJF=float(clim_t[i, j]), P_ANN=float(clim_p[i, j]))
+                  hoehe_m=float(elev[i, j]),
+                  **{f"T_{s.temperatur.upper()}": float(clim_t[i, j])}, P_ANN=float(clim_p[i, j]))
              for i, j in zip(*np.nonzero(w > 0))]
     cells.sort(key=lambda c: -c["gewicht"])
     return PriorResult(

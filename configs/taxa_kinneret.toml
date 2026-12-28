@@ -1,0 +1,15 @@
+# Taxon-Modell (docs/plan_multiproxy.md, M1), Entwurf: Zuordnung der Pollentypen fachlich noch nicht bestaetigt.
+# Vor dem ersten Lauf festgelegt: Taxa mit brauchbarer Transferfunktion und mindestens 0,5 % der Pollensumme, ohne
+# Kulturbaeume; Baumpollenkurve nur vor 6,5 ka (danach Landnutzung); rezentes Klima T_ANN/P_ANN aus CRU, 50 km.
+output_dir = "results/taxa_kinneret"
+
+[sampler]
+modell = "taxa"
+sample_length = 2000000  # mischt mit wenigen Taxa deutlich schneller als das Biom-Modell
+burn_in = 500000
+thin = 150
+calibration_age_range = [6500, 12000]
+recent_temp_mean = 18.67
+recent_temp_sd = 1.2
+recent_pann_mean = 521.8
+recent_pann_sd = 41.4

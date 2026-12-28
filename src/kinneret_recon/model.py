@@ -4,6 +4,7 @@ mcmc_preparation.py des Originals)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 from scipy.stats import gamma, norm
@@ -11,6 +12,7 @@ from scipy.stats import gamma, norm
 from . import _core
 from .config import SamplerConfig
 from .data import ARBOREAL_TAXA, Inputs
+from .taxa_modell import TaxaTf, lade_taxa
 
 
 @dataclass
@@ -44,6 +46,13 @@ class Setup:
     beta_shape1: float
     beta_shape2: float
     ap_mask: np.ndarray | None = None  # (n_age,) 1 = Alter geht in R2 ein; None: alle
+    # nur Taxon-Modell: inputs ist auf die gewaehlten Taxa beschraenkt, biome_* gilt je Taxon
+    taxa_tf: TaxaTf | None = None
+    abdeckung: np.ndarray | None = None  # (n_age,) Anteil der gewaehlten Taxa an der Pollensumme
+
+    @property
+    def temp_name(self) -> str:
+        return "T_DJF" if self.taxa_tf is None else "T_ANN"
 
     @property
     def num_taxa(self) -> int:
@@ -79,6 +88,7 @@ class Setup:
             pann_shape=float(self.pann_shape),
             pann_rate=float(self.pann_rate),
             **({} if self.ap_mask is None else {"ap_mask": self.ap_mask}),
+            **({} if self.taxa_tf is None else self.taxa_tf.core_model()),
         )
 
 
@@ -163,12 +173,16 @@ def gamma_moments_exact(mean: float, sd: float) -> tuple[float, float]:
     return mean**2 / sd**2, mean / sd**2
 
 
-def build_setup(inp: Inputs, cfg: SamplerConfig) -> Setup:
+def build_setup(inp: Inputs, cfg: SamplerConfig, root: Path | None = None) -> Setup:
+    """root: Bezugsverzeichnis von cfg.taxa_tf (Standard: aktuelles Verzeichnis)."""
+    alle, taxa_tf = inp, None
+    if cfg.modell == "taxa":
+        inp, taxa_tf = lade_taxa(alle, cfg, root)
     B, K = inp.num_biomes, inp.num_taxa
 
     # Transferfunktion und Randverteilungen je Biom
     # (Summation je Biom auf 2D-Arrays wie im Original, damit die Ergebnisse bitidentisch sind)
-    bgc = transfer_function_grid(inp, legacy=cfg.kernel == "legacy")
+    bgc = (transfer_function_grid(inp, legacy=cfg.kernel == "legacy") if taxa_tf is None else np.exp(taxa_tf.log_l))
     biome_tf_temp = np.stack([np.sum(bgc[b], axis=0) for b in range(B)])
     biome_tf_temp = biome_tf_temp / np.sum(biome_tf_temp, axis=1, keepdims=True)
     biome_tf_pann = np.stack([np.sum(bgc[b], axis=1) for b in range(B)])
@@ -180,11 +194,14 @@ def build_setup(inp: Inputs, cfg: SamplerConfig) -> Setup:
     for i in range(dat.shape[0]):
         dat[i, :] = dat[i, :] / np.sum(dat[i, :])
 
-    spectrum_depth = inp.taxa_counts_depth / np.sum(inp.taxa_counts_depth, axis=1, keepdims=True)
+    # Anteile an der gesamten Pollensumme, auch wenn das Taxon-Modell nur einen Teil der Taxa nutzt
+    spectrum_depth = inp.taxa_counts_depth / np.sum(alle.taxa_counts_depth, axis=1, keepdims=True)
     spectrum_age = np.empty((len(inp.age), K))
     for k in range(K):
         spectrum_age[:, k] = np.matmul(dat, spectrum_depth[:, k])
-    ap_age = np.matmul(dat, ap_without(inp, cfg.ap_exclude_taxa) if cfg.ap_exclude_taxa else inp.ap_depth)
+    if taxa_tf is not None and not (spectrum_age.sum(axis=1).min() > 0 and spectrum_depth.sum(axis=1).min() > 0):
+        raise ValueError("Taxon-Modell: in mindestens einer Probe kommt keines der gewaehlten Taxa vor")
+    ap_age = np.matmul(dat, ap_without(alle, cfg.ap_exclude_taxa) if cfg.ap_exclude_taxa else inp.ap_depth)
     ap_mask = None
     if cfg.calibration_age_range is not None:
         lo, hi = cfg.calibration_age_range
@@ -250,4 +267,6 @@ def build_setup(inp: Inputs, cfg: SamplerConfig) -> Setup:
         beta_shape1=cfg.beta_shape1,
         beta_shape2=cfg.beta_shape2,
         ap_mask=ap_mask,
+        taxa_tf=taxa_tf,
+        abdeckung=None if taxa_tf is None else spectrum_age.sum(axis=1),
     )

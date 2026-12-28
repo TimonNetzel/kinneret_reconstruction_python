@@ -43,8 +43,11 @@ def test_random_stream_matches_original():
     assert (ev, t, p) == (REF["init_ev"], REF["init_t"], REF["init_p"])
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="std::gamma_distribution usw. sind nur mit libstdc++ (Linux) "
-                    "bitgleich zum Originallauf")
+nur_linux = pytest.mark.skipif(sys.platform == "win32", reason="std::gamma_distribution usw. sind nur mit libstdc++ "
+                               "(Linux) bitgleich zum Originallauf")
+
+
+@nur_linux
 def test_legacy_chain_bitidentical(setup):
     from kinneret_recon import _core
 
@@ -63,6 +66,7 @@ def test_legacy_chain_bitidentical(setup):
         np.testing.assert_array_equal(r[k], REF[k], err_msg=k)
 
 
+@nur_linux
 @pytest.mark.slow
 def test_full_run_matches_reference(setup):
     """Vollstaendiger Lauf (1 Mio. Iterationen, ~40 s) gegen reference/v1.0-paper. Bitgleichheit gilt nur auf
