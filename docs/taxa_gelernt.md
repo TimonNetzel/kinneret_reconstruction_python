@@ -50,3 +50,43 @@ werden, das Modell nicht. Was auch dann verfehlt wird, gilt als nicht belastbar.
 - Benachbarte Zellen sind nicht unabhängig. $c$, $\omega$ und $\Sigma$ erscheinen dadurch genauer bestimmt, als sie sind.
 - $b_i$ ist normalverteilt und überall gleich breit. Beim Niederschlag, der schief verteilt ist, passt das vermutlich schlechter.
 - $C_a=x_a+b$ ist beim Niederschlag nicht nach unten durch 0 begrenzt.
+
+## Umsetzung
+
+- **Gl. (4):** `cpp/gelernt.hpp`, Sampler NUTS mit exaktem Gradienten und voller Massenmatrix. Dazu zwei exakte Zwischenschritte: $\alpha$ und die Skala der
+  Gewichte bei festen Gewichten, und große Sprünge einzelner Gewichte. Sie helfen bei Pollentypen, deren Gewicht nahe 0 liegt.
+- **Gl. (5):** `src/kinneret_recon/taxa_gelernt.py`, in zwei Stufen (Lunn u. a. 2013, doi:10.1002/sim.5764). Die Stichproben aus (4) sind die Vorschläge
+  eines unabhängigen Metropolis-Hastings-Laufs, über die Annahme entscheiden nur Klimaanker, Vergleichsreihen und gegebenenfalls Baumpollenkurve.
+  $b$ und die Parameter der Vergleichsreihen sind dabei numerisch integriert. Moderne Proben müssen so nur einmal gerechnet werden.
+- **Grenze der zwei Stufen:** Passen Kern und Vorwissen schlecht zusammen, bleiben nur wenige wirksame Stichproben. Ihre Zahl steht als
+  `effektive_stichproben` in `meta.json`; unter 400 ist der Lauf nicht belastbar, dann mit `--samples` mehr lernen.
+- Vergleichsreihen und Baumpollenkurve sehen nur den Verlauf. $b$ verschiebt nur das Niveau und ändert diese Terme deshalb nicht.
+- Ohne `sampler.taxa_gelernt` rechnet das Taxon-Modell wie bisher.
+
+## Benutzung
+
+```
+kinneret-recon taxa-lernen <Zuordnung.toml> --tf <Transferfunktionen.npz> -o <gelernt.npz>
+```
+
+Die Zuordnung braucht je Pollentyp zusätzlich `epd = [Namen in den Pollenproben]`; Typen mit `anbau = true` werden nicht gelernt. Im Lauf dann:
+
+```toml
+[sampler]
+modell = "taxa"
+taxa_tf = "<Transferfunktionen.npz>"   # dieselbe Datei wie beim Lernen, wird geprüft
+taxa_gelernt = "<gelernt.npz>"
+```
+
+Kettenzahl und -länge kommen dann aus der gelernten Datei. Für Kinneret und Birkat Ram fehlt diese Zuordnung noch; die Hauptläufe sind unverändert.
+
+## Prüfungen an künstlichen Daten
+
+`tests/test_taxa_gelernt.py`:
+
+- Dichte und Gradient von (4) stimmen mit einer unabhängigen Rechnung in Python überein.
+- Fast ohne Gewicht der Proben ergeben sich die Karten, die Dirichlet-Verteilung und der Prior von $\Sigma$.
+- Bekannte Klimawerte, Gewichte und Ortsabweichungen werden wiedergefunden.
+- Der Klimaanker mit integriertem $b$ stimmt mit zweidimensionaler Quadratur überein, der Term der Vergleichsreihen mit dem bisherigen C++-Kern.
+- **Ohne Proben und fast ohne Ortsabweichung liefert (5) dieselbe Kinneret-Kurve wie das bisherige Taxon-Modell**, obwohl beide mit verschiedenen
+  Samplern rechnen.
