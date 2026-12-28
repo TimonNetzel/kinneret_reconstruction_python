@@ -186,7 +186,7 @@ def schreibe_bericht(run, path: Path) -> None:
     diag = [[html.escape(x["parameter"]), r._fmt(x["mean"], 3), r._fmt(x["sd"], 3), r._fmt(x["rhat"], 3),
              r._fmt(x["ess_bulk"], 0), r._fmt(x["ess_tail"], 0)] for x in run.summary]
     teile = ["<h1>Klimarekonstruktion See Genezareth: Taxon-Modell</h1>",
-             '<p class="warn">Methodenentwurf: Zuordnung der Pollentypen und Vorauswahl sind fachlich nicht bestätigt.</p>',
+             '<p class="warn">Methodenentwurf, noch nicht mit unabhängigen Klimadaten geprüft.</p>',
              f"<p>{zu_html(text)}</p>",
              f"<p>{len(schlecht)} von {len(run.summary)} Größen verfehlen {rh} ≤ 1,01 oder ESS ≥ 400.</p>",
              *bild("Rekonstruktion", "reconstruction"),

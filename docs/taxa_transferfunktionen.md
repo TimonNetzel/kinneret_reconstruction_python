@@ -1,8 +1,8 @@
 # Transferfunktionen je Pollentyp
 
 Stand 28.12.2026. Stufe M0 aus [plan_multiproxy.md](plan_multiproxy.md): Pr(Pollentyp kommt vor | T_ANN, P_ANN).
-Die Funktionen sind trainiert und räumlich geprüft, aber **noch nicht im Modell verwendet**. Die Zuordnung der
-Pollentypen ist ein **Entwurf und noch nicht vom Autor bestätigt**.
+Die Funktionen sind trainiert, räumlich geprüft und im [Taxon-Modell](taxa_modell.md) verwendet. Die Zuordnung der
+Pollentypen hat der Autor am 28.12.2026 **für die neun Typen des [Hauptlaufs](taxa_modell.md) bestätigt**; der Rest ist Entwurf.
 
 ![Transferfunktionen](abbildungen/taxa_transferfunktionen.png)
 
@@ -19,7 +19,7 @@ python tools/taxa_quellen_vergleich.py     # Quellen auf denselben Pollenproben 
 
 | Datei | Inhalt |
 | --- | --- |
-| [zuordnung_kinneret.toml](../data/taxa/zuordnung_kinneret.toml) | Entwurf Pollentyp → Quelle und Karten, mit Begründung und Alternativen |
+| [zuordnung_kinneret.toml](../data/taxa/zuordnung_kinneret.toml) | Pollentyp → Quelle und Karten, mit Begründung und Alternativen |
 | [transferfunktionen.csv](../data/taxa/transferfunktionen.csv) | Güte und Klimabereiche, auch für die Alternativen |
 | `data/taxa/transferfunktionen.npz` | log L auf dem Raster P × T, Parameter, Normierung, Prüfsummen der Quellen |
 
@@ -95,7 +95,7 @@ In einem Vorversuch (nicht eingecheckt) hing der rekonstruierte Niederschlagsver
 
 ## Offen
 
-1. Zuordnung durch den Autor bestätigen (`bestaetigt = true`), vor allem *Quercus ithaburensis* type.
+1. Zuordnung: vom Autor am 28.12.2026 für die neun Typen des Hauptlaufs bestätigt; die übrigen bleiben Entwurf.
 2. „Vorhanden“ bedeutet je Quelle etwas anderes (Verbreitung, Fund, Pollenanteil). Die absoluten Wahrscheinlichkeiten
    sind deshalb zwischen Pollentypen nicht vergleichbar; das Modell muss jede Funktion einzeln normieren.
 3. Für eine Veröffentlichung: GBIF-Download mit DOI (Konto nötig).

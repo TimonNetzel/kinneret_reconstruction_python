@@ -7,12 +7,11 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
 
 - **Fertig:** Tests laufen unter Windows; Transferfunktionen für 16 Kinneret-Pollentypen trainiert und räumlich
   geprüft, 14 davon brauchbar; Trockenzeiger aus Pollenproben (EMPD2) und GBIF-Funden ([Bericht](../taxa_transferfunktionen.md)).
-- **Aktuell (wartet auf den Nutzer):** Zuordnung Pollentyp → Karten bestätigen
-  ([Entwurf](../../data/taxa/zuordnung_kinneret.toml)).
-- **Fertig (Entwurf):** Taxon-Modell im C++-Kern (`sampler.modell = "taxa"`) mit erstem Kinneret-Lauf
-  ([Bericht](../taxa_modell.md)). Alte Biom-Ketten bitgleich, simulierte Kurven werden bei P wiedergefunden, bei T kaum.
-  Der P-Verlauf ähnelt dem Standard v3, hängt aber stark an der Auswahl der Pollentypen. Methodenentwurf, keine
-  bestätigte Fossilrekonstruktion.
+- **Fertig:** Zuordnung der neun Pollentypen des Hauptlaufs vom Autor bestätigt
+  ([Datei](../../data/taxa/zuordnung_kinneret.toml)); *Quercus ithaburensis* aufgenommen, *Olea* wegen Anbau nicht.
+- **Fertig (Methodenentwurf):** Taxon-Modell im C++-Kern (`sampler.modell = "taxa"`) mit Kinneret-Lauf
+  ([Bericht](../taxa_modell.md)). Alte Biom-Ketten bitgleich, Intervalle in der Simulation zutreffend. Aus den Pollen allein sind
+  weder bei P noch bei T Unterschiede zwischen den großen Zeitabschnitten gesichert. Keine geprüfte Fossilrekonstruktion.
 - **Als Nächstes:** weitere Proxys (Soreq, Medstack), noch nicht begonnen.
 
 ## Früherer Stand

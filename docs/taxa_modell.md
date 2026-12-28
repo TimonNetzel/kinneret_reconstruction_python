@@ -1,7 +1,7 @@
 # Taxon-Modell am See Genezareth: erster Lauf
 
 Stand 28.12.2026. Schritt M1 aus [plan_multiproxy.md](plan_multiproxy.md). **Methodenentwurf:** Die Zuordnung der
-Pollentypen zu den Verbreitungskarten ist noch nicht bestätigt; die Kurven sind keine fertige Rekonstruktion.
+neun verwendeten Pollentypen hat der Autor am 28.12.2026 bestätigt; geprüft an unabhängigen Klimadaten ist die Kurve noch nicht.
 
 ## Was das Modell rechnet
 
@@ -20,9 +20,14 @@ python tools/taxa_varianten.py configs/taxa_kinneret.toml         # Varianten ge
 python tools/taxa_lauf_abbildung.py results/taxa_kinneret docs/abbildungen/taxa_kinneret_lauf.png
 ```
 
-Vor dem Lauf festgelegt: Typen mit brauchbarer Transferfunktion und mindestens 0,5 % der Pollensumme, ohne Kulturbäume;
-Baumpollen nur vor 6,5 ka, weil danach Landnutzung die Kurve mitbestimmt. Das ergibt acht Typen: *Quercus calliprinos*,
-*Pistacia*, *Phillyrea*, *Pinus*, *Plantago*, Amaranthaceae, *Artemisia*, *Sarcopoterium*.
+Neun Typen gehen ein: *Quercus calliprinos*, *Quercus ithaburensis*, *Pistacia*, *Phillyrea*, *Pinus*, *Plantago*,
+Amaranthaceae, *Artemisia*, *Sarcopoterium*. Baumpollen zählen nur vor 6,5 ka, weil danach Landnutzung die Kurve mitbestimmt.
+
+**Zur Auswahl:** Der erste Lauf folgte einer vorab festgelegten Regel (brauchbare Transferfunktion, mindestens 0,5 % der
+Pollensumme, keine Kulturbäume) und hatte acht Typen. Danach hat der Autor, in Kenntnis der Varianten, zwei Fragen entschieden:
+
+- *Quercus ithaburensis* kommt hinzu, obwohl die Transferfunktion schwach ist: 12,7 % der Pollensumme, heimischer Baum.
+- *Olea* bleibt draußen, weil der Anbau die Pollenmenge mitbestimmt.
 
 ## Prüfungen
 
@@ -31,50 +36,49 @@ Baumpollen nur vor 6,5 ka, weil danach Landnutzung die Kurve mitbestimmt. Das er
   ist gleich geblieben.
 - **Zielverteilung:** Der Kern stimmt mit einer unabhängigen Rechnung in Python überein; ohne Kalibrierung folgen die
   Klimawerte den Transferfunktionen (`tests/test_taxa_modell.py`).
-- **Wiederfinden bekannter Kurven** (60 simulierte Fälle, `taxa_simulation.py … 60`, mit den echten Pollendaten, Wahrheit aus dem Prior): Das
-  95-%-Intervall enthält die Wahrheit bei $P$ in 93 %, bei $T$ in 96 % der Fälle (50-%-Intervall: 54 und 48 %).
-  Korrelation von Median und Wahrheit: $P$ im Median 0,88, $T$ nur 0,54 und in 32 % der Fälle negativ.
-- **Konvergenz des Hauptlaufs:** alle 29 Größen mit $\hat{R}$ ≤ 1,01 und ESS ≥ 400 (4 × 2 Mio. Iterationen, 47 s Rechenzeit).
+- **Wiederfinden bekannter Kurven** (30 simulierte Fälle mit den echten Pollendaten, Wahrheit aus dem Prior): Das
+  95-%-Intervall enthält die Wahrheit bei $P$ in 96 %, bei $T$ in 94 % der Fälle (50-%-Intervall: 42 und 41 %).
+  Korrelation von Median und Wahrheit: $P$ im Median 0,70, $T$ 0,79, bei $T$ aber in 13 % der Fälle negativ. Mit den acht Typen des
+  ersten Laufs (60 Fälle): 93 und 96 %, Korrelation 0,88 und 0,54. Die Baumpollenkurve verbessert den mittleren Fehler
+  kaum.
+- **Konvergenz des Hauptlaufs:** alle 32 Größen mit $\hat{R}$ ≤ 1,01 und ESS ≥ 400 (4 × 2 Mio. Iterationen, 54 s).
 
 ## Ergebnis
 
 ![Taxon-Modell und Standard v3](abbildungen/taxa_kinneret_lauf.png)
 
-- **Niederschlag:** Niveau und grober Verlauf ähneln dem Standard v3 (Mediane korrelieren mit 0,74): feuchter in den letzten
-  2000 Jahren, trockener um 2,5 ka. Im Mittel war es 2–4 ka 119 mm trockener als 0–2 ka (95-%-Intervall −302 bis +5 mm).
-  Das v3-Maximum um 5,5 ka fällt deutlich schwächer aus. Beide Modelle nutzen dieselben Pollen- und Baumpollendaten;
-  die Übereinstimmung ist deshalb **keine unabhängige Bestätigung**.
-- **Temperatur:** nicht belastbar. Der Unterschied zwischen den Zeitabschnitten liegt weit innerhalb der Unsicherheit
-  (2–4 ka gegen 0–2 ka: +1,4 °C, 95 % −2,1 bis +4,1 °C), und schon in der Simulation wird $T$ schlecht gefunden.
-- **Abdeckung:** Die acht Typen machen im Mittel nur 30 % der Pollensumme aus (mindestens 14 %). Der Verlauf hängt vor
-  allem am Verhältnis der Amaranthaceae zu den übrigen Typen.
+- **Niederschlag:** Median zwischen 435 und 602 mm, trockenster Abschnitt um 2,1 ka. Die Mediane korrelieren mit dem
+  Standard v3 zu 0,67; vor 2 ka liegt das Niveau höher als dort. **Zwischen den großen Abschnitten ist kein Unterschied gesichert:** gegenüber
+  0–2 ka ergeben sich −31 mm für 2–4 ka (95-%-Intervall −234 bis +145), +5 mm für 4–6,5 ka (−196 bis +219) und
+  −17 mm für 6,5–9 ka (−221 bis +177).
+- **Temperatur:** ebenfalls kein gesicherter Unterschied (2–4 ka gegen 0–2 ka: +1,1 °C, 95 % −1,6 bis +3,5 °C).
+- **Abdeckung:** Die neun Typen machen im Mittel 42 % der Pollensumme aus (mindestens 20 %). Die großen Lücken sind
+  Poaceae, *Olea* und Cichorioideae.
+- Beide Modelle nutzen dieselben Pollen- und Baumpollendaten; Übereinstimmung ist **keine unabhängige Bestätigung**.
 
 ## Varianten
 
-Je 4 × 300 000 Iterationen, $\hat{R}$ höchstens 1,008. Abdeckung als Anteil der Pollensumme, $r$ = Korrelation der
-Mediane von $P$ mit dem Standard v3.
+Je 4 × 300 000 Iterationen, $\hat{R}$ höchstens 1,008. $r$ = Korrelation der Mediane von $P$.
 
-| Variante | Typen | Abdeckung | $P$ Spanne [mm] | $r$ alle Alter | $r$ vor 6,5 ka | $r$ mit Hauptlauf |
+| Variante | Typen | Abdeckung | $P$ Spanne [mm] | $r$ mit v3 | $r$ mit v3 vor 6,5 ka | $r$ mit Hauptlauf |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Hauptlauf** | 8 | 0,30 | 374–574 | 0,74 | 0,81 | 1 |
-| ohne jede Kalibrierung | 8 | 0,30 | 495–674 | 0,72 | 0,50 | 0,94 |
-| ohne Baumpollen | 8 | 0,30 | 408–550 | 0,71 | 0,39 | 0,95 |
-| Baumpollen für alle Alter | 8 | 0,30 | 361–550 | 0,78 | 0,74 | 0,99 |
-| mit *Q. ithaburensis* (schwache Funktion) | 9 | 0,42 | 435–602 | 0,67 | 0,93 | **0,43** |
-| mit *Olea* | 9 | 0,48 | 383–555 | 0,92 | 0,92 | 0,85 |
-| mit beiden | 10 | 0,60 | 449–572 | 0,90 | 0,95 | 0,57 |
-| ohne Amaranthaceae und *Artemisia* | 6 | 0,16 | 477–648 | −0,02 | 0,71 | **0,16** |
-| Grenzen 1/99 % statt 5/95 % | 8 | 0,30 | 368–573 | 0,74 | 0,81 | 1,00 |
-| fester Prior der Gewichte Dir(1) | 8 | 0,30 | 362–581 | 0,74 | 0,81 | 1,00 |
+| **Hauptlauf** | 9 | 0,42 | 435–602 | 0,67 | 0,93 | 1 |
+| ohne jede Kalibrierung | 9 | 0,42 | 529–700 | 0,67 | 0,80 | 0,95 |
+| ohne Baumpollen | 9 | 0,42 | 420–596 | 0,53 | 0,83 | 0,97 |
+| Baumpollen für alle Alter | 9 | 0,42 | 407–572 | 0,84 | 0,92 | 0,83 |
+| mit *Olea* | 10 | 0,60 | 449–572 | 0,90 | 0,95 | 0,86 |
+| ohne *Q. ithaburensis* (erster Lauf) | 8 | 0,30 | 374–574 | 0,74 | 0,81 | **0,43** |
+| ohne *Plantago* | 8 | 0,39 | 381–606 | 0,49 | 0,92 | 0,93 |
+| ohne Amaranthaceae und *Artemisia* | 7 | 0,28 | 515–658 | −0,44 | 0,85 | **−0,16** |
+| Grenzen 1/99 % statt 5/95 % | 9 | 0,42 | 432–611 | 0,61 | 0,93 | 0,99 |
+| fester Prior der Gewichte Dir(1) | 9 | 0,42 | 422–607 | 0,68 | 0,93 | 1,00 |
 
-Rechnerische Einstellungen (Grenzen, Gewichtsprior) und die Kalibrierung ändern den Verlauf kaum. **Entscheidend ist, welche Pollentypen
-eingehen**, vor allem die beiden Eichen, *Olea* und die Trockenzeiger. Deshalb hat die fachliche Bestätigung der
-Zuordnung Vorrang vor weiterem Feinschliff am Modell. *Q. ithaburensis* fehlt im Hauptlauf nur wegen der schwachen
-Transferfunktion, stellt aber 12,7 % der Pollensumme.
+Entscheidend ist, **welche** Pollentypen eingehen. **Welche Karte** ein Typ bekommt, ändert dagegen fast nichts: Mit den
+geprüften alternativen Zuordnungen bleibt die Korrelation zum Hauptlauf bei 0,98 bis 1,00. Einzige Ausnahme ist die Karte
+von *Chenopodium glaucum* aus dem alten Lauf (0,32): Mit ihr wären die Abschnitte vor 2 ka feuchter als heute.
 
 ## Offen
 
-- Zuordnung bestätigen ([Entwurf](../data/taxa/zuordnung_kinneret.toml)); bessere Funktion für *Q. ithaburensis*.
-- *Olea* nur vor dem Anbau zu nutzen, ist noch nicht eingebaut (Altersfenster je Taxon).
+- Bessere Transferfunktion für *Q. ithaburensis*, denn sie bestimmt das Niveau vor 2 ka mit.
 - Nächster Schritt M2: weitere Proxys, die von den Pollen unabhängig sind (Soreq für $P$, Medstack für $T$).
 - Die App zeigt Läufe des Taxon-Modells noch nicht an.

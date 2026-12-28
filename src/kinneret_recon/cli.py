@@ -429,7 +429,7 @@ def cmd_taxa_tf(a: argparse.Namespace) -> int:
         f.write(",".join(spalten + ["status", "bestaetigt"]) + "\n")
         for d in zeilen:
             f.write(",".join(f"{d[k]:.4g}" if isinstance(d[k], float) else str(d[k]) for k in spalten)
-                    + f",{'ok' if tf.brauchbar(d) else 'schwach'},{'ja' if bestaetigt[d['pollentyp']] else 'nein'}\n")
+                    + f",{'ok' if tf.brauchbar(d) else 'schwach'},{'ja' if bestaetigt[d['pollentyp']] and d['variante'] == 0 else 'nein'}\n")
         for t in typen:
             if zustand[t.name] != "ok":
                 f.write(f"{t.name},{t.auswahl.quelle},{t.auswahl}," + "," * (len(spalten) - 3) + f"{zustand[t.name]},"

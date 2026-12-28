@@ -1,5 +1,6 @@
-# ENTWURF: Zuordnung Pollentyp (Kerndaten Kinneret) -> Verbreitungskarten der Dissertation.
-# Vom Autor zu pruefen: je Eintrag "bestaetigt = true" setzen oder Karten/Quelle aendern, danach
+# Zuordnung Pollentyp (Kerndaten Kinneret) -> Verbreitungskarten der Dissertation.
+# "bestaetigt = true": vom Autor am 28.12.2026 bestaetigt (die neun Typen des Hauptlaufs). Alle anderen sind Entwurf.
+# Olea europaea laut Autor nicht im Hauptlauf, weil der Anbau die Pollenmenge mitbestimmt. Nach Aenderungen:
 #   kinneret-recon taxa-tf data/taxa/zuordnung_kinneret.toml
 # Mehrere Karten werden vereinigt. Gross-/Kleinschreibung unterscheidet Karten: "Olea Europaea" ist die kleine
 # Levante-Karte, "Olea europaea" die europaeische. alternative: weitere sinnvolle Moeglichkeiten, nur zum Vergleich.
@@ -14,6 +15,7 @@ begruendung = "gleiche Art, europaeische und Levante-Karte; alt: Olea europaea"
 
 [[pollentyp]]
 name = "Quercus calliprinos type"
+bestaetigt = true
 karten = ["Quercus ilex-type", "Quercus Calliprinos"]
 begruendung = "immergruene Eichen; Q. calliprinos gilt oft als Unterart von Q. coccifera; alt: Quercus evergreen"
 
@@ -25,6 +27,7 @@ karten = ["Quercus coccifera", "Quercus Calliprinos"]
 
 [[pollentyp]]
 name = "Quercus ithaburensis type"
+bestaetigt = true
 quelle = "gbif"
 karten = ["Quercus ithaburensis"]
 begruendung = "die Art selbst; Verbreitung in der Levante gut erfasst; alt: Quercus cerris"
@@ -37,6 +40,7 @@ karten = ["Quercus deciduous", "Quercus Ithaburensis"]
 
 [[pollentyp]]
 name = "Pistacia"
+bestaetigt = true
 karten = ["Pistacia Europe", "Pistacia lentiscus", "Pistacia Lentiscus"]
 begruendung = "Pollen nur bis zur Gattung bestimmbar"
 
@@ -45,11 +49,13 @@ karten = ["Pistacia lentiscus", "Pistacia Lentiscus"]
 
 [[pollentyp]]
 name = "Phillyrea"
+bestaetigt = true
 karten = ["Phillyrea", "Phillyrea Latifolia"]
 begruendung = "Gattungskarte plus Levante-Karte; alt: Phillyrea"
 
 [[pollentyp]]
 name = "Pinus"
+bestaetigt = true
 karten = ["Pinus halepensis", "Pinus brutia"]
 begruendung = "in der Levante heimische Kiefern; alt: Pinus cembra (Hochgebirgsart, unpassend)"
 
@@ -78,6 +84,7 @@ begruendung = "mediterrane Vertreter; Anteil im Kern nur 0,01 %"
 
 [[pollentyp]]
 name = "Plantago"
+bestaetigt = true
 karten = ["Plantago lanceolata", "Plantago Lanceolata"]
 begruendung = "haeufigster Wegerich-Typ; auch Siedlungszeiger"
 
@@ -94,6 +101,7 @@ begruendung = "beide vorhandenen Artkarten"
 # Nur Levante-Teilkarten: ausserhalb ist das Vorkommen unbekannt, es gibt keine gueltigen Absenzen. Keine Funktion.
 [[pollentyp]]
 name = "Amaranthaceae"
+bestaetigt = true
 quelle = "empd2"
 karten = ["Chenopodiaceae/Amaranthaceae"]
 mindestanteil = 0.02
@@ -113,6 +121,7 @@ karten = ["Chenopodium glaucum"]
 
 [[pollentyp]]
 name = "Artemisia"
+bestaetigt = true
 quelle = "empd2"
 karten = ["Artemisia"]
 mindestanteil = 0.02
@@ -129,6 +138,7 @@ karten = ["Artemisia herba-alba", "Artemisia sieberi"]
 
 [[pollentyp]]
 name = "Sarcopoterium spinosum type"
+bestaetigt = true
 quelle = "gbif"
 karten = ["Sarcopoterium spinosum"]
 begruendung = "einzige Art der Gattung; der Pollentyp ist in EMPD2 nicht getrennt"

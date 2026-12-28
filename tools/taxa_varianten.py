@@ -16,17 +16,17 @@ from kinneret_recon.diagnostics import summarize
 from kinneret_recon.model import build_setup
 from kinneret_recon.postprocess import biome_ratios, reconstruct
 
-HAUPT = ("Phillyrea", "Pinus", "Pistacia", "Quercus calliprinos type", "Amaranthaceae", "Artemisia", "Plantago",
-         "Sarcopoterium spinosum type")
+HAUPT = Config.from_toml("configs/taxa_kinneret.toml").sampler.taxa
+ohne = lambda *weg: dict(taxa=tuple(t for t in HAUPT if t not in weg))
 VARIANTEN = {
     "haupt": {},
     "ohne_kalibrierung": dict(use_calibration=False),
     "ohne_ap": dict(use_ap=False),
     "ap_alle_alter": dict(calibration_age_range=None),
-    "mit_q_ithaburensis": dict(taxa=HAUPT + ("Quercus ithaburensis type",)),
-    "mit_olea": dict(taxa_ohne=()),
-    "mit_beiden": dict(taxa=HAUPT + ("Quercus ithaburensis type", "Olea europaea")),
-    "ohne_trockenzeiger": dict(taxa_ohne=("Amaranthaceae", "Artemisia", "Olea europaea")),
+    "mit_olea": dict(taxa=HAUPT + ("Olea europaea",)),
+    "ohne_q_ithaburensis": ohne("Quercus ithaburensis type"),
+    "ohne_plantago": ohne("Plantago"),
+    "ohne_trockenzeiger": ohne("Amaranthaceae", "Artemisia"),
     "grenzen_1_99": dict(tf_bound_probs=(0.01, 0.99)),
     "gewichte_dir1": dict(taxa_prior="fixed", taxa_prior_alpha=1.0),
 }

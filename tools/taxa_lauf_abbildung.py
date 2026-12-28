@@ -38,7 +38,7 @@ for ax, t in zip(axs, ("Jahresniederschlag [mm]", "Taxon-Modell: Jahresmitteltem
     ax.set_axisbelow(True)
 axs[-1].set_xlabel("Alter [1000 Jahre cal BP]")
 axs[-1].set_xlim(x.min(), x.max())
-fig.text(0.01, 0.005, "Linie: Median, Band: 25–75 %. Entwurf: Zuordnung der Pollentypen fachlich nicht bestätigt.", fontsize=7.5,
+fig.text(0.01, 0.005, "Linie: Median, Band: 25–75 %. Methodenentwurf, noch nicht mit unabhängigen Klimadaten geprüft.", fontsize=7.5,
          color=GRAU)
 fig.tight_layout(rect=(0, 0.02, 1, 1))
 fig.savefig(sys.argv[2], dpi=140)

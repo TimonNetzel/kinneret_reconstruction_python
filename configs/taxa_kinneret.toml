@@ -1,10 +1,12 @@
-# Taxon-Modell (docs/plan_multiproxy.md, M1), Entwurf: Zuordnung der Pollentypen fachlich noch nicht bestaetigt.
-# Vor dem ersten Lauf festgelegt: Taxa mit brauchbarer Transferfunktion und mindestens 0,5 % der Pollensumme, ohne
-# Kulturbaeume; Baumpollenkurve nur vor 6,5 ka (danach Landnutzung); rezentes Klima T_ANN/P_ANN aus CRU, 50 km.
+# Taxon-Modell (docs/taxa_modell.md). Auswahl und Zuordnung der neun Pollentypen vom Autor am 28.12.2026 bestaetigt:
+# alle Typen mit Transferfunktion und mindestens 0,5 % der Pollensumme ausser Olea (Anbau); Quercus ithaburensis trotz
+# schwacher Transferfunktion. Baumpollenkurve nur vor 6,5 ka (danach Landnutzung); rezentes Klima T_ANN/P_ANN aus CRU, 50 km.
 output_dir = "results/taxa_kinneret"
 
 [sampler]
 modell = "taxa"
+taxa = ["Quercus calliprinos type", "Quercus ithaburensis type", "Pistacia", "Phillyrea", "Pinus", "Plantago",
+        "Amaranthaceae", "Artemisia", "Sarcopoterium spinosum type"]
 sample_length = 2000000  # mischt mit wenigen Taxa deutlich schneller als das Biom-Modell
 burn_in = 500000
 thin = 150
