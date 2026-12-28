@@ -14,6 +14,59 @@
 
 namespace kr {
 
+// Funktionen fuer AVX2/AVX-512 zusaetzlich uebersetzen. Ohne FMA und mit fester Zahl von Teilsummen ist das Ergebnis ueberall bitgleich.
+#if defined(__GNUC__) && defined(__x86_64__) && defined(__linux__)
+#define KR_SCHNELL __attribute__((target_clones("avx512f", "avx2", "default")))
+#else
+#define KR_SCHNELL
+#endif
+
+constexpr size_t BLOCK = 64, BAHNEN = 8;  // Proben je Block, Teilsummen
+
+#if defined(__GNUC__)
+#define KR_RESTRICT __restrict__
+typedef double Bahnen __attribute__((vector_size(BAHNEN * sizeof(double)), aligned(sizeof(double)), may_alias));
+#else
+#define KR_RESTRICT __restrict
+struct Bahnen {
+    double v[BAHNEN];
+    Bahnen& operator+=(const Bahnen& o) {
+        for (size_t b = 0; b < BAHNEN; ++b) v[b] += o.v[b];
+        return *this;
+    }
+    Bahnen operator*(const Bahnen& o) const {
+        Bahnen r;
+        for (size_t b = 0; b < BAHNEN; ++b) r.v[b] = v[b] * o.v[b];
+        return r;
+    }
+    double operator[](size_t b) const { return v[b]; }
+};
+#endif
+
+KR_SCHNELL inline void block_vor(const double* KR_RESTRICT a, double w, double wt, double wp, double* KR_RESTRICT s, double* KR_RESTRICT t,
+                                 double* KR_RESTRICT p) {
+    for (size_t i = 0; i < BLOCK; ++i) {
+        s[i] += a[i] * w;
+        t[i] += a[i] * wt;
+        p[i] += a[i] * wp;
+    }
+}
+
+KR_SCHNELL inline void block_rueck(const double* a, const double* dt, const double* dp, const double* dx, double* h) {
+    Bahnen x = {}, y = {}, z = {};
+    for (size_t i = 0; i < BLOCK; i += BAHNEN) {
+        const Bahnen& v = *reinterpret_cast<const Bahnen*>(a + i);
+        x += v * *reinterpret_cast<const Bahnen*>(dt + i);
+        y += v * *reinterpret_cast<const Bahnen*>(dp + i);
+        z += v * *reinterpret_cast<const Bahnen*>(dx + i);
+    }
+    for (size_t b = 0; b < BAHNEN; ++b) {
+        h[0] += x[b];
+        h[1] += y[b];
+        h[2] += z[b];
+    }
+}
+
 struct Lernmodell {
     size_t n = 0, K = 0;
     // duenn besetzte Pollenanteile je Probe (CSR), Klima (n x 2) und Gewicht g der Proben
@@ -25,6 +78,28 @@ struct Lernmodell {
     double alpha = 0.0;       // > 0: fest; sonst log(alpha) ~ N(alpha_mu, alpha_sd^2)
     double alpha_mu = 0.0, alpha_sd = 1.0;
     double sd_t = 5.0, sd_p = 500.0;  // Halbnormal-Priors der Ortsabweichung
+
+    // Anteile dicht in Bloecken von Proben; je Block nur die Typen, die darin vorkommen: (Typ, Anfang in dicht)
+    vector<double> dicht;
+    vector<vector<std::pair<size_t, size_t>>> bloecke;
+
+    void packe() {
+        dicht.clear();
+        bloecke.assign((n + BLOCK - 1) / BLOCK, {});
+        for (size_t b = 0; b < bloecke.size(); ++b) {
+            vector<int64_t> ort(K, -1);
+            for (size_t i = b * BLOCK; i < std::min(n, (b + 1) * BLOCK); ++i)
+                for (int64_t j = start[i]; j < start[i + 1]; ++j) {
+                    int64_t& o = ort[spalte[j]];
+                    if (o < 0) {
+                        o = static_cast<int64_t>(dicht.size());
+                        bloecke[b].emplace_back(static_cast<size_t>(spalte[j]), dicht.size());
+                        dicht.resize(dicht.size() + BLOCK, 0.0);
+                    }
+                    dicht[o + i - b * BLOCK] += anteil[j];
+                }
+        }
+    }
 
     bool schaetze_alpha() const { return !(alpha > 0.0); }
     size_t dim() const { return 3 * K + 3 + (schaetze_alpha() ? 1 : 0); }
@@ -79,36 +154,28 @@ struct Lernmodell {
             f[4 * k + 1] = w[k] * c[2 * k];
             f[4 * k + 2] = w[k] * c[2 * k + 1];
         }
-        const double *an = anteil.data(), *ff = f.data();
-        const int64_t* sp4 = spalte.data();
         double* ac = acc.data();
-        for (size_t i = 0; i < n; ++i) {
-            const int64_t a0 = start[i], a1 = start[i + 1];
-            double sum = 0.0, xt = 0.0, xp = 0.0;
-            for (int64_t j = a0; j < a1; ++j) {
-                const double *h = ff + 4 * sp4[j], p = an[j];
-                sum += p * h[0];
-                xt += p * h[1];
-                xp += p * h[2];
+        for (size_t b = 0; b < bloecke.size(); ++b) {
+            double sum[BLOCK] = {}, xt[BLOCK] = {}, xp[BLOCK] = {}, dt[BLOCK] = {}, dp[BLOCK] = {}, dx[BLOCK] = {};
+            for (const auto& e : bloecke[b]) {
+                const double* h = &f[4 * e.first];
+                block_vor(&dicht[e.second], h[0], h[1], h[2], sum, xt, xp);
             }
-            if (!(sum > 0.0)) return NEG_INF;
-            const double is = 1.0 / sum;
-            xt *= is;
-            xp *= is;
-            const double et = (klima[2 * i] - xt) / st, ep = (klima[2 * i + 1] - xp) / sp, gi = g[i];
-            sg += gi;
-            q_tt += gi * et * et;
-            q_pp += gi * ep * ep;
-            q_tp += gi * et * ep;
-            const double dt = gi * (et - r * ep) / (v * st) * is, dp = gi * (ep - r * et) / (v * sp) * is;  // Ableitung nach x
-            const double dx = dt * xt + dp * xp;
-            for (int64_t j = a0; j < a1; ++j) {
-                double* h = ac + 4 * sp4[j];
-                const double p = an[j];
-                h[0] += p * dt;
-                h[1] += p * dp;
-                h[2] += p * dx;
+            const size_t m = std::min(BLOCK, n - b * BLOCK);
+            for (size_t l = 0; l < m; ++l) {
+                const size_t i = b * BLOCK + l;
+                if (!(sum[l] > 0.0)) return NEG_INF;
+                const double is = 1.0 / sum[l], x = xt[l] * is, y = xp[l] * is, gi = g[i];
+                const double et = (klima[2 * i] - x) / st, ep = (klima[2 * i + 1] - y) / sp;
+                sg += gi;
+                q_tt += gi * et * et;
+                q_pp += gi * ep * ep;
+                q_tp += gi * et * ep;
+                dt[l] = gi * (et - r * ep) / (v * st) * is;  // Ableitung nach x
+                dp[l] = gi * (ep - r * et) / (v * sp) * is;
+                dx[l] = dt[l] * x + dp[l] * y;
             }
+            for (const auto& e : bloecke[b]) block_rueck(&dicht[e.second], dt, dp, dx, ac + 4 * e.first);
         }
         for (size_t k = 0; k < K; ++k) {
             const double *h = ac + 4 * k, ct = c[2 * k], cp = c[2 * k + 1];
@@ -154,6 +221,35 @@ struct Lernmodell {
             grad[3 * K + 3] = a * (sz - static_cast<double>(K) * digamma(a)) - t / alpha_sd;
         }
         return std::isfinite(lp) ? lp : NEG_INF;
+    }
+
+    // Zwischenschritt bei festen w und c wie in kernel.hpp: alpha per MH aus p(alpha | w), die Skala S = Summe(exp z) ist dabei integriert,
+    // danach S exakt aus Gamma(K alpha, 1). Laesst die Zielverteilung unveraendert.
+    void zwischenschritt(vector<double>& q, Rng& rng) const {
+        double lse = NEG_INF, m = NEG_INF, summe = 0.0, sum_log_w = 0.0;
+        for (size_t k = 0; k < K; ++k) m = std::max(m, q[2 * K + k]);
+        for (size_t k = 0; k < K; ++k) summe += std::exp(q[2 * K + k] - m);
+        lse = m + std::log(summe);
+        for (size_t k = 0; k < K; ++k) sum_log_w += q[2 * K + k] - lse;
+        double a = alpha;
+        if (schaetze_alpha()) {
+            auto log_p = [&](double la) {
+                const double x = std::exp(la), t = (la - alpha_mu) / alpha_sd;
+                return std::lgamma(K * x) - K * std::lgamma(x) + (x - 1.0) * sum_log_w - 0.5 * t * t;
+            };
+            double& la = q[3 * K + 3];
+            double lp = log_p(la);
+            for (int i = 0; i < 20; ++i) {
+                const double neu = la + 0.4 * rng.normal(), ln = log_p(neu);
+                if (std::log(rng.uniform()) < ln - lp) {
+                    la = neu;
+                    lp = ln;
+                }
+            }
+            a = std::exp(la);
+        }
+        const double ls = rng.log_gamma(K * a) - lse;
+        for (size_t k = 0; k < K; ++k) q[2 * K + k] += ls;
     }
 
     // bilineares log L_k mit Ableitungen nach T und P
@@ -202,6 +298,8 @@ public:
         double akz = 0.0;
         for (int64_t it = 0; it < n_warm + n_keep; ++it) {
             const double a = schritt(z, out, it >= n_warm);
+            m_.zwischenschritt(z.q, rng_);
+            z.lp = m_.log_dichte(z.q, z.g);
             if (it < n_warm) {
                 passe_schrittweite_an(a);
                 if (it >= anfang && it < ende) {
@@ -214,9 +312,10 @@ public:
                         for (size_t i = 0; i < d_; ++i) qs[j * d_ + i] += e1[j] * e1[i] * (nf - 1.0) / nf;
                     if (it + 1 == naechstes && nf > 5) {
                         const double f = static_cast<double>(nf);
+                        const double kor = f > 2.0 * d_ ? f / (f + 5.0) : f / (f + d_);  // Daempfung nur, solange die Kovarianz schlecht bestimmt ist
                         for (size_t j = 0; j < d_; ++j)
                             for (size_t i = 0; i < d_; ++i)
-                                inv_[j * d_ + i] = f / (f + 5.0) * qs[j * d_ + i] / (f - 1.0) * (i == j ? 1.0 : f / (f + d_)) +
+                                inv_[j * d_ + i] = f / (f + 5.0) * qs[j * d_ + i] / (f - 1.0) * (i == j ? 1.0 : kor) +
                                                    (i == j ? 1e-3 * 5.0 / (f + 5.0) : 0.0);
                         zerlege();
                         std::fill(mw.begin(), mw.end(), 0.0);

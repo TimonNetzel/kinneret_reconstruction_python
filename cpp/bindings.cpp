@@ -289,6 +289,7 @@ static kr::Lernmodell make_lernmodell(py::dict d) {
     m.sd_t = d["sd_t"].cast<double>();
     m.sd_p = d["sd_p"].cast<double>();
     m.check();
+    m.packe();
     return m;
 }
 
