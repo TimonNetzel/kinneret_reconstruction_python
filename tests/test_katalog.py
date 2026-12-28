@@ -156,13 +156,13 @@ def test_flache_einstellungen_loest_prior_auf():
 
 def test_standort_register():
     st = lade_standorte(ROOT)
-    assert list(st) == ["kinneret"]
+    assert set(st) == {"kinneret", "birkat_ram"}
     k = st["kinneret"]
     assert k.data_dir == Config().data_dir == "data/in"
     assert k.labels == ["Med", "IT", "SA"] and [b.farbe for b in k.biome] == ["#A2CD5A", "#EE8262", "#FFB90F"]
     assert (k.lat, k.lon, k.elevation_m) == (32.82, 35.59, -212.0)
     assert k.cru_pfad(ROOT).exists() and k.cru.radius_km == 50.0
-    assert standort(None, ROOT) is not None
+    assert standort(None, ROOT).key == "kinneret"  # Voreinstellung der Befehle
 
 
 def test_standort_daten_bitgleich(tmp_path):

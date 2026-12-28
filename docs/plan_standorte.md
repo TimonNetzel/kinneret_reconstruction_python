@@ -5,6 +5,9 @@ derselben Biom-Transferfunktion und eigenen Taxa-Gewichten je Standort. Die Unsi
 stammen aus der Dissertation Netzel (2022). Die Daten liefert der Autor nach (Abschnitt 2); bis dahin lassen sich
 Schritt 1 und 2 umsetzen.
 
+Nachtrag 28.12.2026: Birkat Ram ist mit dem Taxon-Modell gerechnet, nicht mit der hier geplanten Biom-Transferfunktion
+([Bericht](birkat_ram.md)).
+
 Grundlage ist das Standort-Register aus App Schritt 5 (`docs/app_konzept.md`, Abschnitt 13): ein Standort ist ein
 Ordner `data/<ordner>/` mit den Eingangsdaten und `standort.toml`.
 

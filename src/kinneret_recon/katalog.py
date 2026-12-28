@@ -46,6 +46,7 @@ def _t(de: str, en: str) -> dict[str, str]:
 # (Kinneret: data/in/standort.toml). Ein neuer Standort ist ein neuer Ordner, keine Code-Aenderung.
 
 STANDORT_GLOB = "data/*/standort.toml"
+STANDARD_STANDORT = "kinneret"
 
 
 @dataclass(frozen=True)
@@ -125,8 +126,10 @@ def lade_standorte(root: Path | None = None) -> dict[str, Standort]:
 
 
 def standort(key: str | None = None, root: Path | None = None) -> Standort:
-    """Standort nach Schluessel; ohne Schluessel der einzige Standort (Voreinstellung der Befehle)."""
+    """Standort nach Schluessel; ohne Schluessel Kinneret bzw. der einzige Standort (Voreinstellung der Befehle)."""
     alle = lade_standorte(root)
+    if key is None and STANDARD_STANDORT in alle:
+        key = STANDARD_STANDORT
     if key is None:
         if len(alle) != 1:
             raise ValueError(f"Standort angeben, vorhanden: {', '.join(alle) or 'keiner'}")

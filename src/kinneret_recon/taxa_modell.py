@@ -8,6 +8,7 @@ deshalb gemeinsam. Hier stehen die Vorauswahl der Taxa, das Setup sowie die eige
 from __future__ import annotations
 
 import hashlib
+import tomllib
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -206,7 +207,16 @@ def alle_abbildungen(setup, post, res, summary, outdir: Path) -> dict[str, list[
     }
 
 
-def schreibe_bericht(run, path: Path) -> None:
+def ortsname(data_dir: str | Path) -> str:
+    """Name des Standorts aus standort.toml im Datenordner; ohne diese Datei der Ordnername."""
+    pfad = Path(data_dir) / "standort.toml"
+    if not pfad.is_file():
+        return Path(data_dir).name
+    with open(pfad, "rb") as f:
+        return tomllib.load(f)["name"]["de"]
+
+
+def schreibe_bericht(run, path: Path, root: Path | None = None) -> None:
     import html
 
     from . import report as r
@@ -251,7 +261,7 @@ def schreibe_bericht(run, path: Path) -> None:
         return r_table(zl, ["Reihe", "Stützstellen", "Korrelation (erwartete Richtung)", "erklärter Anteil ρ", "Autokorrelation φ"])
 
     r_table = r._table
-    teile = ["<h1>Klimarekonstruktion See Genezareth: Taxon-Modell</h1>",
+    teile = [f"<h1>Klimarekonstruktion {html.escape(ortsname(Path(root or Path.cwd()) / run.config.data_dir))}: Taxon-Modell</h1>",
              '<p class="warn">Methodenentwurf' + ("." if setup.reihen else ", noch nicht mit unabhängigen Klimadaten geprüft.") + "</p>",
              f"<p>{zu_html(text)}</p>",
              f"<p>{len(schlecht)} von {len(run.summary)} Größen verfehlen {rh} ≤ 1,01 oder ESS ≥ 400.</p>",

@@ -1,0 +1,48 @@
+# Birkat Ram, zweiter Standort (docs/birkat_ram.md): gleiches Verfahren wie configs/taxa_multiproxy_kinneret.toml.
+# Abweichungen: Klimaanker des Standorts (kinneret-recon cru-prior --standort birkat_ram --temperatur ann); ohne
+# Sarcopoterium, weil dieser Typ in den Zaehlungen des Kerns 2010 fehlt; Baumpollen alle 500 statt 100 Jahre, weil vor
+# 6,5 ka nur alle 25 cm eine Probe liegt. Zuordnung der Pollentypen noch unbestaetigt (data/taxa/zuordnung_birkat_ram.toml).
+# Die Kerndaten liegen nur lokal: python tools/birkat_ram_daten.py <Ordner diss>
+data_dir = "_local_data/birkat_ram"
+output_dir = "results/taxa_multiproxy_birkat_ram"
+
+[sampler]
+modell = "taxa"
+taxa = ["Quercus calliprinos type", "Quercus ithaburensis type", "Pistacia", "Phillyrea", "Pinus", "Plantago",
+        "Amaranthaceae", "Artemisia"]
+sample_length = 2000000
+burn_in = 500000
+thin = 150
+calibration_age_range = [6500, 12000]  # nur fuer die Anzeige von R2 mit der Baumpollenkurve
+use_ap = false  # die Baumpollenkurve kalibriert nicht
+recent_temp_mean = 16.21
+recent_temp_sd = 1.2
+recent_pann_mean = 587.7
+recent_pann_sd = 50.1
+
+[[sampler.referenzen]]
+name = "Soreq"  # d18O Hoehlenkalk: negativer = nasser
+groesse = "P"
+vorzeichen = -1
+datei = "data/proxy/soreq_grant2012.csv"
+von = 0
+bis = 9000
+schritt = 250
+
+[[sampler.referenzen]]
+name = "Medstack"  # d18O planktonischer Foraminiferen: negativer = waermer; nur alle 1000 Jahre ein Wert
+groesse = "T"
+vorzeichen = -1
+datei = "data/proxy/medstack_wang2010.csv"
+von = 0
+bis = 9000
+schritt = 1000
+
+[[sampler.referenzen]]
+name = "Baumpollen"  # aus dem Kern selbst, daher keine unabhaengige Referenz; vor 6,5 ka, danach Landnutzung
+groesse = "P"
+vorzeichen = 1
+von = 6500
+bis = 9000
+schritt = 500
+nur_vergleich = true

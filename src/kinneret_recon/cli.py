@@ -486,13 +486,13 @@ def main(argv=None) -> int:
 
     x = sub.add_parser("cru-extract", help="CRU-Ausschnitt eines Standorts aus den Rohdateien erzeugen")
     x.add_argument("raw", help="Verzeichnis der Rohdateien (CRU TS 4.07 *.dat.nc.gz, CRU CL 2.0 grid_10min_*.dat.gz)")
-    x.add_argument("--standort", help="Schluessel im Standort-Register (Standard: der einzige Standort)")
+    x.add_argument("--standort", help="Schluessel im Standort-Register (Standard: kinneret)")
     x.add_argument("-o", "--output", help="Zieldatei (Standard: [cru] datei des Standorts, z. B. data/in/cru_levante.npz)")
     x.add_argument("--download", action="store_true", help="fehlende Rohdateien von crudata.uea.ac.uk laden (~320 MB)")
     x.set_defaults(func=cmd_cru_extract)
 
     q = sub.add_parser("cru-prior", help="Prior des rezenten Klimas fuer ein Einzugsgebiet aus CRU-Daten berechnen")
-    q.add_argument("--standort", help="Schluessel im Standort-Register (Standard: der einzige Standort); liefert "
+    q.add_argument("--standort", help="Schluessel im Standort-Register (Standard: kinneret); liefert "
                    "Lage, Hoehe, Ausschnitt und Einzugsgebiet, die folgenden Optionen ueberschreiben sie")
     q.add_argument("--cru", help="Ausschnitt (kinneret-recon cru-extract; Standard: der des Standorts)")
     q.add_argument("-r", "--radius", type=float, nargs="+", help="Radius(e) des Einzugsgebiets [km]")

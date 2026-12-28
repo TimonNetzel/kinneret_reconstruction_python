@@ -213,9 +213,11 @@ def execute(cfg: Config, root: Path | None = None, log=print, reuse: Path | None
     if cfg.report:
         if setup.taxa_tf is None:
             from .report import write_report
-        else:
-            from .taxa_modell import schreibe_bericht as write_report
 
-        write_report(run, outdir / "bericht.html")
+            write_report(run, outdir / "bericht.html")
+        else:
+            from .taxa_modell import schreibe_bericht
+
+            schreibe_bericht(run, outdir / "bericht.html", root)
     log(f"Ergebnisse in {outdir}")
     return run

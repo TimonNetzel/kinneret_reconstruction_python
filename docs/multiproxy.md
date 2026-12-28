@@ -98,7 +98,8 @@ Punkte. Ohne Medstack gerechnet, trifft der Median zwar seine Richtung (Korrelat
 
 ## Offen
 
-- Zweiter Standort (Birkat Ram) als Prüfung, ob der Widerspruch am Kern oder an Soreq liegt.
+- Zweiter Standort: gerechnet ([Birkat Ram](birkat_ram.md)). Der Gegenlauf der Baumpollen kommt am Kinneret von *Olea*; ob es vor 2 ka
+  feuchter war, entscheidet der zweite Kern nicht.
 - Medstack: Eisvolumen und Sapropel-Effekt abziehen oder das Fenster auf die Zeit nach 6 ka begrenzen.
 - Altersunsicherheit der Reihen im Modell (bisher nur über Verschiebungen geprüft); sie entscheidet hier mit.
 - Die App zeigt Läufe des Taxon-Modells noch nicht an.

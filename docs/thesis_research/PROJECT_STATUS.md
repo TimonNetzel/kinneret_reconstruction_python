@@ -20,7 +20,13 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
   Taxon-Modells kaum; der Unterschied zum Biom-Modell kommt von der Vergleichsreihe und vom Biom-Modell selbst.
 - **Fertig:** Test von P/PET statt Jahresniederschlag ([Bericht](../feuchtegroesse.md)): kein gesicherter Gewinn, deshalb kein Kinneret-Lauf damit.
 - **Idee, nicht begonnen:** Sommertrockenheit aus Monatswerten; braucht den Monatsniederschlag (CRU TS 4.00, 55,5 MB).
-- **Nicht begonnen:** weitere Standorte, Anzeige in der App.
+- **Fertig (Methodenentwurf):** zweiter Standort Birkat Ram im Taxon-Modell ([Bericht](../birkat_ram.md)), noch ohne PR. Der Gegenlauf der
+  Kinneret-Baumpollen zu Soreq vor 6,5 ka kommt von *Olea*; ohne *Olea* fehlt der Widerspruch weitgehend, eine Bestätigung von Soreq ist das nicht.
+  Birkat Ram widerspricht Soreq nicht, sichert „feuchter vor 2 ka“ aber auch nicht: fünf Proben vor 6,5 ka, abhängig von Klimaanker und
+  Eichentyp. Keine geprüfte Fossilrekonstruktion.
+- **Wartet auf den Autor:** Freigabe der Rohdaten von Birkat Ram für das öffentliche Repo (liegen nur lokal), Zuordnung der Pollentypen
+  ([Entwurf](../../data/taxa/zuordnung_birkat_ram.toml)), Klimaanker (588 mm im Umkreis oder 1042 mm am See).
+- **Nicht begonnen:** Totes Meer, Anzeige in der App.
 
 ## Früherer Stand
 

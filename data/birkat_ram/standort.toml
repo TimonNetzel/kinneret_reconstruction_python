@@ -1,0 +1,24 @@
+# Birkat Ram (Golan), zweiter Standort des Taxon-Modells (docs/birkat_ram.md).
+# Die Kerndaten (core_data.npz, age_depth_relationship.npz) liegen NICHT hier, sondern nur lokal in
+# _local_data/birkat_ram/, weil ihre Freigabe fuer das oeffentliche Repo offen ist. Erzeugt werden sie mit
+#   python tools/birkat_ram_daten.py <Ordner diss>
+
+key = "birkat_ram"
+name = { de = "Birkat Ram", en = "Birkat Ram" }
+
+# Bohrpunkt 2010: 33°13'54,3" N, 35°46'1,4" E; Seespiegel 940 m (Schiebel 2013, Abschnitte 3.5.2 und 4.3)
+lat = 33.2318
+lon = 35.7671
+hoehe_m = 940.0
+
+# keine Biomzuordnung: der Standort wird bisher nur mit dem Taxon-Modell gerechnet
+biome = []
+
+# Prior des rezenten Klimas wie bei Kinneret (gleicher CRU-Ausschnitt, gleiches Einzugsgebiet):
+#   kinneret-recon cru-prior --standort birkat_ram --temperatur ann
+[cru]
+datei = "../in/cru_levante.npz"
+ausschnitt = [29.0, 36.5, 32.5, 39.5]
+radius_km = 50.0
+kernel = "gauss"
+alt_radii = [25.0, 50.0, 100.0]
