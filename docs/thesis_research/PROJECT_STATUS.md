@@ -26,7 +26,11 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
   Eichentyp. Keine geprüfte Fossilrekonstruktion.
 - **Fertig:** privates Daten-Repo `TimonNetzel/kinneret_reconstruction_daten` (28.12.2026, vom Autor beauftragt) mit dem Inhalt von `_local_data/`.
   Damit laufen Birkat Ram und das Training der Transferfunktionen ohne `diss`: beide Repos klonen, `einrichten.sh` aus dem Daten-Repo ausführen.
-  Unter Windows mit frischen Klonen geprüft, Ergebnisse bitgleich; unter Linux und in der Cloud noch nicht getestet.
+  Unter Windows mit frischen Klonen geprüft, Ergebnisse bitgleich.
+- **Fertig:** Rechnen ohne den lokalen PC, für Kinneret geprüft. Branch gepusht, Tests unter Linux bestanden (Commit `19ea0e5`; der lange Vergleich
+  mit dem alten R-Code lief dort nicht). Der volle Kinneret-Lauf dauerte in einer Claude-Cloud-Sitzung 90 s; alle 24 verglichenen Mittel und
+  Quantile weichen höchstens 4,3 mm bzw. 0,03 °C vom PC-Lauf ab, 0 von 38 Größen mit Konvergenzproblem.
+- **Offen:** Birkat Ram in der Cloud (braucht dort Zugriff auf das private Daten-Repo) und eine dauerhafte Ablage für Cloud-Ergebnisse.
 - **Wartet auf den Autor:** Freigabe der Rohdaten von Birkat Ram für das öffentliche Repo (bisher nur lokal und im privaten Daten-Repo), Zuordnung der Pollentypen
   ([Entwurf](../../data/taxa/zuordnung_birkat_ram.toml)), Klimaanker (588 mm im Umkreis oder 1042 mm am See).
 - **Nicht begonnen:** Totes Meer, Anzeige in der App.
