@@ -42,7 +42,8 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
 - **Gebaut (Methodenentwurf), Branch `claude/serene-planck-51na7y`, ohne PR:** Taxon-Modell mit gelerntem Vorwissen ([Bericht](../taxa_gelernt.md)): Klimawerte und
   Gewichte der Pollentypen zusätzlich aus modernen Pollenproben, eigene Ortsabweichung je See. Die Stärke von Karten und Dirichlet war vor der Rechnung
   festgelegt (Commit `016983c`). An künstlichen Daten geprüft.
-  Der Blindtest an echten Kernen ist mit dem Hauptmodell gerechnet; Ergebnis und Grenzen stehen im privaten Daten-Repo (`BLINDTEST.md`). Kein Stapellauf, keine Fossilrekonstruktion.
+  Der Blindtest an echten Kernen ist mit dem Hauptmodell gerechnet; Ergebnis und Grenzen stehen im privaten Daten-Repo (`BLINDTEST.md`). Ein anschließender
+  Test des zeitlichen Verlaufs ist ebenfalls gerechnet (dort `ZEITTEST.md`); vor weiteren Läufen ist das Modell zu überarbeiten. Kein Stapellauf, keine Fossilrekonstruktion.
 - **Nicht begonnen:** Totes Meer, Anzeige in der App.
 
 ## Früherer Stand
