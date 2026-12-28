@@ -37,6 +37,8 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
   Cloud-Sitzungen dürfen Ergebnisse dort direkt auf `main` ablegen (Nutzer, 28.12.2026); dieser direkte Weg ist noch nicht erprobt.
 - **Wartet auf den Autor:** Freigabe der Rohdaten von Birkat Ram für das öffentliche Repo (bisher nur lokal und im privaten Daten-Repo), Zuordnung der Pollentypen
   ([Entwurf](../../data/taxa/zuordnung_birkat_ram.toml)), Klimaanker (588 mm im Umkreis oder 1042 mm am See).
+- **Vorbereitet, nicht begonnen:** Ausweitung auf Europa. Stufenplan (`EUROPA.md`), offene Fragen an den Autor (`OFFENE_FRAGEN.md`) und die dafür nötigen
+  Eingaben aus der Dissertation liegen im privaten Daten-Repo; dort geht die Arbeit in einer eigenen Cloud-Sitzung weiter. Gerechnet ist dazu noch nichts.
 - **Nicht begonnen:** Totes Meer, Anzeige in der App.
 
 ## Früherer Stand
