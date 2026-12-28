@@ -142,6 +142,9 @@ def lernmodell(tf: TaxaTf, anteile: np.ndarray, klima: np.ndarray, g: np.ndarray
     if not (np.isfinite(anteile).all() and np.isfinite(klima).all() and (anteile >= 0).all()):
         raise ValueError("Lernproben mit fehlenden oder negativen Werten")
     lo, hi = kasten(tf, cfg.tf_bound_probs)
+    da = anteile > 0  # Proben mit aehnlicher Typenliste nebeneinander: weniger Rechenaufwand, gleiche Zielverteilung
+    i = np.lexsort(da[:, np.argsort(-da.mean(axis=0), kind="stable")].T)
+    anteile, klima, g = anteile[i], klima[i], g[i]
     zeile, spalte = np.nonzero(anteile)
     return dict(start=np.searchsorted(zeile, np.arange(len(g) + 1)).astype(np.int64), spalte=spalte.astype(np.int64),
                 anteil=anteile[zeile, spalte], klima=klima, g=g, lo=lo, hi=hi, alpha=float(cfg.alpha or 0.0),

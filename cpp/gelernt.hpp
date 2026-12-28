@@ -21,7 +21,7 @@ namespace kr {
 #define KR_SCHNELL
 #endif
 
-constexpr size_t BLOCK = 64, BAHNEN = 8;  // Proben je Block, Teilsummen
+constexpr size_t BLOCK = 32, BAHNEN = 8;  // Proben je Block, Teilsummen
 
 #if defined(__GNUC__)
 #define KR_RESTRICT __restrict__
@@ -250,6 +250,25 @@ struct Lernmodell {
         }
         const double ls = rng.log_gamma(K * a) - lse;
         for (size_t k = 0; k < K; ++k) q[2 * K + k] += ls;
+        // Grosse Spruenge einzelner, zufaellig gewaehlter Gewichte: aus dem Prior oder als weiter Random Walk. Hilft bei Gewichten nahe 0,
+        // deren Verteilung einen langen Auslaeufer hat.
+        thread_local vector<double> grad;
+        double lp = log_dichte(q, grad);
+        for (int i = 0; i < 8; ++i) {
+            const size_t k = std::min(K - 1, static_cast<size_t>(rng.uniform() * K));
+            double& z = q[2 * K + k];
+            const double alt = z;
+            double korr = 0.0;
+            if (rng.uniform() < 0.5) {
+                z = rng.log_gamma(a);
+                korr = (a * alt - std::exp(alt)) - (a * z - std::exp(z));
+            } else {
+                z = alt + 1.5 * rng.normal();
+            }
+            const double ln = log_dichte(q, grad);
+            if (std::log(rng.uniform()) < ln - lp + korr) lp = ln;
+            else z = alt;
+        }
     }
 
     // bilineares log L_k mit Ableitungen nach T und P
@@ -289,8 +308,8 @@ public:
         eps_ = 0.1;
         erste_schrittweite(z);
         starte_anpassung();
-        // Fenster wie in Stan: 15 % Schrittweite, dann verdoppelte Fenster fuer die Masse, 10 % Schrittweite
-        const int64_t anfang = std::max<int64_t>(n_warm * 15 / 100, 10), ende = n_warm - std::max<int64_t>(n_warm / 10, 10);
+        // Fenster wie in Stan: 15 % Schrittweite, dann verdoppelte Fenster fuer die Masse, 25 % Schrittweite (Stan: weniger)
+        const int64_t anfang = std::max<int64_t>(n_warm * 15 / 100, 10), ende = n_warm - std::max<int64_t>(n_warm / 4, 10);
         int64_t fenster = 25, naechstes = anfang + fenster;
         if (naechstes + 2 * fenster > ende) naechstes = ende;
         vector<double> mw(d_, 0.0), qs(d_ * d_, 0.0), e1(d_);
