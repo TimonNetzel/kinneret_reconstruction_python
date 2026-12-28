@@ -23,7 +23,9 @@ for ax in axs.flat[n:]:
 for i, (ax, name) in enumerate(zip(axs.flat, d["pollentyp"])):
     m = ax.pcolormesh(d["temp"], d["pann"], np.exp(d["log_l"][i]), cmap=cmap, vmin=0, vmax=1, rasterized=True)
     ax.plot(*SEE, "o", ms=8, mfc=TINTE, mec="white", mew=1.5)
-    ax.set_title(name + ("" if d["brauchbar"][i] else "\n(schwach)"), fontsize=10, color=TINTE)
+    zusatz = {"karten": "", "gbif": "GBIF-Funde", "empd2": "Pollenproben ab 2 %"}[str(d["quelle"][i])]
+    zusatz = ", ".join(x for x in (zusatz, "" if d["brauchbar"][i] else "schwach") if x)
+    ax.set_title(name + (f"\n({zusatz})" if zusatz else ""), fontsize=10, color=TINTE)
     ax.tick_params(colors=GRAU, labelsize=8, length=0)
     ax.spines[:].set_visible(False)
     if i + sp >= n:

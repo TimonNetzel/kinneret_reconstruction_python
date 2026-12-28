@@ -1,14 +1,16 @@
 """Transferfunktionen je Pollentyp: Pr(Pollentyp kommt vor | T_ANN, P_ANN), docs/taxa_transferfunktionen.md.
 
-Trainiert wird auf den Verbreitungskarten der Dissertation (taxa_karten.py). Ein Pollentyp ist die Vereinigung der
-Karten, die ihm die Zuordnung (``data/taxa/zuordnung_<standort>.toml``) gibt. Zwei Verfahren stehen zur Wahl:
+Trainiert wird je Pollentyp auf einer von drei Quellen, festgelegt in ``data/taxa/zuordnung_<standort>.toml``:
+Verbreitungskarten der Dissertation (``karten``, taxa_karten.py), GBIF-Funde (``gbif``, gbif.py) oder moderne
+Pollenproben (``empd2``, pollenproben.py). Mehrere Karten oder Arten werden vereinigt, Pollenanteile addiert.
+Zwei Verfahren stehen zur Wahl:
 
 * ``glm``: logistische Regression mit quadratischen Termen (als Nische mit einem Maximum erzwungen),
 * ``nnet``: Netz mit einer verborgenen Schicht (6 Knoten, Gewichtsabnahme 0,015 wie in all_trafo.R).
 
 Beide bekommen kuenstliche Absenzen in Klimaten, die im Fenster nicht vorkommen (wie all_trafo.R), aber kein SMOTE:
 SMOTE verschlechtert die Wahrscheinlichkeiten (docs/thesis_research/smote_nnet_2026_10_30). Bewertet wird nur auf
-echten Zellen, raeumlich getrennt nach 10-Grad-Bloecken mit 100 km Abstand zum Training.
+echten Zellen oder Proben, raeumlich getrennt nach 10-Grad-Bloecken mit 100 km Abstand zum Training.
 """
 
 from __future__ import annotations
@@ -35,11 +37,35 @@ _EPS = 1e-12
 
 # --------------------------------------------------------------------------- Zuordnung
 
+QUELLEN = ("karten", "gbif", "empd2")
+
+
+@dataclass(frozen=True)
+class Auswahl:
+    """Woraus das Vorkommen eines Pollentyps bestimmt wird."""
+    namen: tuple[str, ...]
+    quelle: str = "karten"
+    mindestanteil: float | None = None  # nur empd2: vorhanden ab diesem Anteil an der Pollensumme
+
+    def __post_init__(self):
+        if self.quelle not in QUELLEN:
+            raise ValueError(f"unbekannte Quelle {self.quelle!r}, erlaubt: {', '.join(QUELLEN)}")
+        if (self.quelle == "empd2") != (self.mindestanteil is not None):
+            raise ValueError("mindestanteil gehoert genau zur Quelle empd2")
+
+    @classmethod
+    def aus(cls, d: dict) -> "Auswahl":
+        return cls(tuple(d.get("karten", ())), d.get("quelle", "karten"), d.get("mindestanteil"))
+
+    def __str__(self) -> str:
+        return " + ".join(self.namen) + (f" >= {100 * self.mindestanteil:g} %" if self.mindestanteil else "")
+
+
 @dataclass(frozen=True)
 class Pollentyp:
     name: str
-    karten: tuple[str, ...]
-    alternativen: tuple[tuple[str, ...], ...] = ()  # nur zum Vergleich bewertet
+    auswahl: Auswahl
+    alternativen: tuple[Auswahl, ...] = ()  # nur zum Vergleich bewertet
     begruendung: str = ""
     bestaetigt: bool = False  # vom Autor fachlich bestaetigt
 
@@ -47,9 +73,8 @@ class Pollentyp:
 def lade_zuordnung(pfad: str | Path) -> list[Pollentyp]:
     with open(pfad, "rb") as f:
         d = tomllib.load(f)
-    out = [Pollentyp(t["name"], tuple(t.get("karten", ())), tuple(map(tuple, t.get("alternativen", ()))),
-                     t.get("begruendung", ""), t.get("bestaetigt", False))
-           for t in d["pollentyp"]]
+    out = [Pollentyp(t["name"], Auswahl.aus(t), tuple(Auswahl.aus(a) for a in t.get("alternative", ())),
+                     t.get("begruendung", ""), t.get("bestaetigt", False)) for t in d["pollentyp"]]
     if len({t.name for t in out}) != len(out):
         raise ValueError(f"{pfad}: Pollentyp doppelt")
     return out
@@ -193,22 +218,26 @@ class Trainingsdaten:
     fold: np.ndarray
     training: list[np.ndarray]
     norm: Normierung = field(repr=False)
+    klima: tuple[np.ndarray, np.ndarray] = field(repr=False)  # T, P aller Landzellen des Fensters
 
     @classmethod
-    def aus(cls, k: Karten) -> "Trainingsdaten":
-        norm = Normierung.aus(k.temp, k.pann)
-        w = np.cos(np.radians(k.lat))
+    def aus(cls, k: Karten, gewicht=None, klima=None) -> "Trainingsdaten":
+        """klima: T, P aller Landzellen des Fensters, falls k nur einen Teil davon enthaelt. Daraus folgen Normierung
+        und kuenstliche Absenzen: Ein Klima, das nur nicht erfasst wurde, ist keine Absenz."""
+        klima = (k.temp, k.pann) if klima is None else klima
+        norm = Normierung.aus(*klima)
+        w = np.cos(np.radians(k.lat)) if gewicht is None else gewicht
         fold, training = raeumliche_folds(k.lat, k.lon)
-        return cls(k, norm(k.temp, k.pann), w / w.mean(), fold, training, norm)
+        return cls(k, norm(k.temp, k.pann), w / w.mean(), fold, training, norm, klima)
 
-    def maske(self, namen) -> np.ndarray:
-        spalten = np.concatenate([self.karten.ebenen(n) for n in namen])
-        return self.karten.vorkommen[:, spalten].any(axis=1)
+    def maske(self, a: Auswahl) -> np.ndarray:
+        x = self.karten.vorkommen[:, np.concatenate([self.karten.ebenen(n) for n in a.namen])]
+        return x.any(axis=1) if a.mindestanteil is None else x.sum(axis=1) >= a.mindestanteil
 
     def anpassen(self, verfahren, y, zellen=None) -> np.ndarray:
-        """Anpassung auf den Zellen (None: alle); die kuenstlichen Absenzen stammen nur aus deren Klima."""
+        """Anpassung auf den Zellen (None: alle), dazu die kuenstlichen Absenzen."""
         i = np.arange(len(y)) if zellen is None else zellen
-        at, ap = kuenstliche_absenzen(self.karten.temp[i], self.karten.pann[i])
+        at, ap = kuenstliche_absenzen(*self.klima)
         z = np.concatenate([self.z[i], self.norm(at, ap)])
         return fit(verfahren, z, np.r_[y[i], np.zeros(len(at), bool)], np.r_[self.flaeche[i], np.ones(len(at))])
 
@@ -254,23 +283,51 @@ def quantile(log_l: np.ndarray, probs=(0.05, 0.5, 0.95), temp=RASTER_T, pann=RAS
 
 # --------------------------------------------------------------------------- Gesamtlauf
 
-_TD: Trainingsdaten | None = None
+@dataclass(frozen=True)
+class Dateien:
+    karten: str
+    gbif: str
+    empd2: str
 
 
-def _start(pfad) -> None:
-    global _TD
-    from .taxa_karten import lade
+_DATEIEN: Dateien | None = None
+_TD: dict[str, Trainingsdaten] = {}
 
-    _TD = Trainingsdaten.aus(lade(pfad))
+
+def lade_quelle(d: Dateien, quelle: str) -> Trainingsdaten:
+    from . import gbif, pollenproben, taxa_karten
+
+    k = taxa_karten.lade(d.karten)
+    if quelle == "karten":
+        return Trainingsdaten.aus(k)
+    klima = (k.temp, k.pann)
+    if quelle == "gbif":
+        g = np.load(d.gbif)
+        return Trainingsdaten.aus(gbif.als_karten(k, g["namen"], g["funde"]), klima=klima)
+    proben, gewicht = pollenproben.lies(d.empd2, k)
+    return Trainingsdaten.aus(proben, gewicht, klima)
+
+
+def _start(dateien: Dateien) -> None:
+    global _DATEIEN
+    _DATEIEN = dateien
+    _TD.clear()
+
+
+def _td(quelle: str) -> Trainingsdaten:
+    if quelle not in _TD:
+        _TD[quelle] = lade_quelle(_DATEIEN, quelle)
+    return _TD[quelle]
 
 
 def _aufgabe(a) -> dict:
-    name, karten, variante, verfahren = a
-    td = _TD
-    y = td.maske(karten)
+    name, auswahl, variante, verfahren = a
+    td = _td(auswahl.quelle)
+    y = td.maske(auswahl)
     par = td.anpassen(verfahren, y)
     q = quantile(raster(verfahren, par, td.norm))
-    d = dict(pollentyp=name, karten=" + ".join(karten), variante=variante, verfahren=verfahren, zellen=int(y.sum()))
+    d = dict(pollentyp=name, quelle=auswahl.quelle, karten=str(auswahl), variante=variante, verfahren=verfahren,
+             vorkommen=int(y.sum()))
     d.update(bewerten(td, verfahren, y))
     for v, (lo, mi, hi) in zip(("T", "P"), q):
         d.update({f"{v}_05": lo, f"{v}_50": mi, f"{v}_95": hi})
@@ -278,14 +335,11 @@ def _aufgabe(a) -> dict:
     return d
 
 
-def status(td: Trainingsdaten, karten) -> str:
+def status(td: Trainingsdaten, a: Auswahl) -> str:
     """ok, oder warum es keine Funktion gibt."""
-    if not karten:
-        return "keine Karte"
-    spalten = np.concatenate([td.karten.ebenen(n) for n in karten])
-    if td.karten.teilkarte[spalten].all():
+    if td.karten.teilkarte[np.concatenate([td.karten.ebenen(n) for n in a.namen])].all():
         return "nur Levante-Teilkarte"
-    return "ok" if pruefbar(td.maske(karten), td.fold) else "zu wenige Zellen"
+    return "ok" if pruefbar(td.maske(a), td.fold) else "zu wenige Vorkommen"
 
 
 def brauchbar(d: dict) -> bool:
@@ -293,32 +347,37 @@ def brauchbar(d: dict) -> bool:
     return d["bss"] > 0 and d["lss"] > 0
 
 
-def rechne(karten_datei, typen: list[Pollentyp], verfahren=VERFAHREN, jobs: int = 4, log=print):
-    """Bewertet alle Pollentypen (und ihre Alternativen) mit allen Verfahren. Rueckgabe: (Trainingsdaten, Zeilen,
-    Status je Pollentyp)."""
+def rechne(dateien: Dateien, typen: list[Pollentyp], verfahren=VERFAHREN, jobs: int = 4, log=print):
+    """Bewertet alle Pollentypen (und ihre Alternativen) mit allen Verfahren. Rueckgabe: (Normierung, Zeilen, Status je
+    Pollentyp)."""
     from concurrent.futures import ProcessPoolExecutor
 
-    _start(karten_datei)
-    zustand = {t.name: status(_TD, t.karten) for t in typen}
-    aufgaben = [(t.name, k, i, v) for t in typen for i, k in enumerate((t.karten, *t.alternativen))
-                if status(_TD, k) == "ok" for v in verfahren]
+    _start(dateien)
+    urteil = lambda a: status(_td(a.quelle), a) if a.namen else "keine Daten"
+    zustand = {t.name: urteil(t.auswahl) for t in typen}
+    aufgaben = [(t.name, a, i, v) for t in typen for i, a in enumerate((t.auswahl, *t.alternativen))
+                if urteil(a) == "ok" for v in verfahren]
+    norm = _td("karten").norm  # fuer alle Quellen gleich: Klima aller Landzellen des Fensters
     log(f"{len(aufgaben)} Anpassungen mit raeumlicher Pruefung ({jobs} Prozesse)")
     if jobs == 1:
-        return _TD, [_aufgabe(a) for a in aufgaben], zustand
-    with ProcessPoolExecutor(jobs, initializer=_start, initargs=(karten_datei,)) as ex:
-        return _TD, list(ex.map(_aufgabe, aufgaben)), zustand
+        return norm, [_aufgabe(a) for a in aufgaben], zustand
+    with ProcessPoolExecutor(jobs, initializer=_start, initargs=(dateien,)) as ex:
+        return norm, list(ex.map(_aufgabe, aufgaben)), zustand
 
 
-def speichere(pfad: str | Path, td: Trainingsdaten, zeilen: list[dict], verfahren: str) -> None:
+def speichere(pfad: str | Path, norm: Normierung, zeilen: list[dict], verfahren: str) -> None:
     """Transferfunktionen der Hauptzuordnung (variante 0) eines Verfahrens: log L auf dem Klimaraster + Parameter."""
-    from .taxa_karten import QUELLEN
+    from .pollenproben import EMPD2_SHA256
+    from .taxa_karten import QUELLEN as KARTEN_QUELLEN
 
     z = [d for d in zeilen if d["variante"] == 0 and d["verfahren"] == verfahren]
-    n = td.norm
+    n = norm
     np.savez_compressed(
         pfad, pollentyp=np.array([d["pollentyp"] for d in z]), karten=np.array([d["karten"] for d in z]),
+        quelle=np.array([d["quelle"] for d in z]),
         brauchbar=np.array([brauchbar(d) for d in z]), verfahren=np.array(verfahren), parameter=np.stack([d["_parameter"] for d in z]),
         normierung=np.array([n.t_mitte, n.t_sd, n.p_mitte, n.p_sd]), temp=RASTER_T, pann=RASTER_P,
         log_l=np.stack([raster(verfahren, d["_parameter"], n) for d in z]).astype(np.float32),
         klima=np.array("T_ANN [Grad C], P_ANN [mm/a], CRU 1961-1990"),
-        quellen=np.array([f"{k} sha256={v}" for k, v in QUELLEN.items()]))
+        quellen=np.array([f"{k} sha256={v}" for k, v in KARTEN_QUELLEN.items()]
+                         + [f"EMPD2.sqlite3 sha256={EMPD2_SHA256}", "GBIF-Kartenkacheln, https://www.gbif.org"]))

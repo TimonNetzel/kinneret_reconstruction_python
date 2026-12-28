@@ -1,41 +1,47 @@
-pollentyp,karten,variante,verfahren,zellen,auc,brier,bss,logloss,lss,T_05,T_50,T_95,P_05,P_50,P_95,status,bestaetigt
-Olea europaea,Olea europaea + Olea Europaea,0,glm,967,0.9137,0.06807,0.3365,0.2392,0.3393,9.5,15.5,22,255,705,1330,ok,nein
-Quercus calliprinos type,Quercus ilex-type + Quercus Calliprinos,0,glm,674,0.9436,0.04962,0.3183,0.1582,0.4341,10.5,14.5,19,355,730,1230,ok,nein
-Quercus calliprinos type,Quercus evergreen + Quercus Calliprinos,1,glm,996,0.9203,0.07062,0.3063,0.2191,0.3933,7.5,13,18.5,380,830,1430,ok,nein
-Quercus calliprinos type,Quercus coccifera + Quercus Calliprinos,2,glm,483,0.9398,0.04122,0.234,0.1338,0.3946,11,15.5,20,330,655,1080,ok,nein
-Quercus ithaburensis type,Quercus cerris + Quercus trojana + Quercus Ithaburensis,0,glm,507,0.848,0.05702,-0.03411,0.1977,0.1791,5.5,11.5,17.5,530,980,1555,schwach,nein
-Quercus ithaburensis type,Quercus deciduous + Quercus Ithaburensis,1,glm,3382,0.9257,0.09616,0.5774,0.3075,0.5267,2,8.5,14.5,480,1130,1955,ok,nein
-Quercus ithaburensis type,Quercus cerris,2,glm,485,0.8485,0.05477,-0.03986,0.1919,0.1755,5.5,11,17,530,980,1555,schwach,nein
-Pistacia,Pistacia Europe + Pistacia lentiscus + Pistacia Lentiscus,0,glm,2046,0.8625,0.1306,0.341,0.4191,0.2938,8.5,15,22,155,630,1330,ok,nein
-Pistacia,Pistacia lentiscus + Pistacia Lentiscus,1,glm,437,0.9456,0.03759,0.2322,0.1223,0.4048,11,15,19,380,830,1430,ok,nein
-Phillyrea,Phillyrea + Phillyrea Latifolia,0,glm,550,0.9446,0.04554,0.2452,0.1439,0.4068,10.5,14,18,355,805,1430,ok,nein
-Pinus,Pinus halepensis + Pinus brutia,0,glm,167,0.928,0.01771,0.07353,0.06932,0.3007,11,14.5,18,355,705,1130,ok,nein
-Pinus,Pinus halepensis + Pinus brutia + Pinus pinea,1,glm,250,0.9346,0.02505,0.114,0.08934,0.3378,11,14.5,18,380,730,1155,ok,nein
-Cupressaceae,Juniperus oxycedrus + Juniperus phoenicea,0,glm,879,0.8744,0.07438,0.2077,0.2555,0.2469,9,14,19.5,230,605,1155,ok,nein
-Juglans regia,Juglans sp.,0,glm,345,0.5432,0.04299,-0.08995,0.3475,-0.8445,4.5,10.5,16.5,130,780,1955,schwach,nein
-Vitis,Vitis sylvestris,0,glm,660,0.7377,0.06827,0.01303,0.2651,0.03005,3,10,17,380,1080,2055,ok,nein
-Ericaceae,Erica arborea + Arbutus unedo,0,glm,573,0.9503,0.04392,0.2946,0.1368,0.447,10,14,18,405,880,1505,ok,nein
-Plantago,Plantago lanceolata + Plantago Lanceolata,0,glm,5216,0.9269,0.1031,0.5916,0.326,0.5329,1.5,8.5,16,205,1005,2105,ok,nein
-Ephedra distachya type,Ephedra distachya,0,glm,1252,0.8331,0.09936,0.1546,0.3313,0.2006,0,7.5,14.5,55,255,580,ok,nein
-Thalictrum,Thalictrum aquilegifolium + Thalictrum minus,0,glm,4856,0.8365,0.148,0.4211,0.4698,0.3333,-4,5.5,14.5,255,980,2030,ok,nein
-Amaranthaceae,Chenopodium glaucum,1,glm,3631,0.8931,0.1256,0.4578,0.4002,0.3906,2,7,12.5,130,805,1880,ok,nein
-Amaranthaceae,Atriplex Halimus,,,,,,,,,,,,,,,nur Levante-Teilkarte,nein
-Artemisia,Artemisia,,,,,,,,,,,,,,,nur Levante-Teilkarte,nein
-Sarcopoterium spinosum type,Sarcopoterium Spinosum,,,,,,,,,,,,,,,nur Levante-Teilkarte,nein
-Ceratonia,Ceratonia Siliqua,,,,,,,,,,,,,,,nur Levante-Teilkarte,nein
-Ziziphus type,Ziziphus Spina-christi,,,,,,,,,,,,,,,nur Levante-Teilkarte,nein
-Acacia,Acacia Raddiana/Tortilis,,,,,,,,,,,,,,,nur Levante-Teilkarte,nein
-Ephedra fragilis type,Ephedra Aphylla,,,,,,,,,,,,,,,nur Levante-Teilkarte,nein
-Myrtus,,,,,,,,,,,,,,,,keine Karte,nein
-Styrax,,,,,,,,,,,,,,,,keine Karte,nein
-Tamarix,,,,,,,,,,,,,,,,keine Karte,nein
-Asteroideae indet.,,,,,,,,,,,,,,,,keine Karte,nein
-Capparis,,,,,,,,,,,,,,,,keine Karte,nein
-Centaurea,,,,,,,,,,,,,,,,keine Karte,nein
-Cichorioideae,,,,,,,,,,,,,,,,keine Karte,nein
-Cistaceae,,,,,,,,,,,,,,,,keine Karte,nein
-Citrus,,,,,,,,,,,,,,,,keine Karte,nein
-Geranium,,,,,,,,,,,,,,,,keine Karte,nein
-Poaceae,,,,,,,,,,,,,,,,keine Karte,nein
-Theligonum,,,,,,,,,,,,,,,,keine Karte,nein
-Zygophyllum,,,,,,,,,,,,,,,,keine Karte,nein
+pollentyp,quelle,karten,variante,verfahren,vorkommen,auc,brier,bss,logloss,lss,T_05,T_50,T_95,P_05,P_50,P_95,status,bestaetigt
+Olea europaea,karten,Olea europaea + Olea Europaea,0,glm,967,0.9132,0.06827,0.3345,0.2399,0.3375,9.5,15.5,22,255,705,1330,ok,nein
+Quercus calliprinos type,karten,Quercus ilex-type + Quercus Calliprinos,0,glm,674,0.9437,0.04963,0.3182,0.158,0.4349,10.5,14.5,19,355,730,1230,ok,nein
+Quercus calliprinos type,karten,Quercus evergreen + Quercus Calliprinos,1,glm,996,0.9206,0.07056,0.3069,0.2186,0.3948,7.5,13,18.5,380,830,1430,ok,nein
+Quercus calliprinos type,karten,Quercus coccifera + Quercus Calliprinos,2,glm,483,0.94,0.04121,0.2343,0.1336,0.3957,11,15.5,20,330,655,1080,ok,nein
+Quercus ithaburensis type,gbif,Quercus ithaburensis,0,glm,162,0.89,0.02493,-0.0008431,0.09891,0.2307,12,17,22.5,455,780,1205,schwach,nein
+Quercus ithaburensis type,karten,Quercus cerris + Quercus trojana + Quercus Ithaburensis,1,glm,507,0.8485,0.05704,-0.03456,0.1973,0.1805,5.5,11.5,17.5,530,980,1555,schwach,nein
+Quercus ithaburensis type,karten,Quercus deciduous + Quercus Ithaburensis,2,glm,3382,0.9249,0.09649,0.576,0.3073,0.527,2,8.5,14.5,480,1130,1955,ok,nein
+Pistacia,karten,Pistacia Europe + Pistacia lentiscus + Pistacia Lentiscus,0,glm,2046,0.8625,0.1308,0.3398,0.4186,0.2947,8.5,15,22,155,630,1330,ok,nein
+Pistacia,karten,Pistacia lentiscus + Pistacia Lentiscus,1,glm,437,0.9458,0.03756,0.2327,0.1221,0.406,11,15,19,380,830,1430,ok,nein
+Phillyrea,karten,Phillyrea + Phillyrea Latifolia,0,glm,550,0.9446,0.04554,0.2452,0.1439,0.407,10.5,14,18,355,805,1430,ok,nein
+Pinus,karten,Pinus halepensis + Pinus brutia,0,glm,167,0.928,0.01772,0.0733,0.06931,0.3007,11,14.5,18,355,705,1130,ok,nein
+Pinus,karten,Pinus halepensis + Pinus brutia + Pinus pinea,1,glm,250,0.9346,0.02505,0.1137,0.08931,0.338,11,14.5,18,380,730,1155,ok,nein
+Cupressaceae,karten,Juniperus oxycedrus + Juniperus phoenicea,0,glm,879,0.8742,0.07443,0.2071,0.2555,0.2468,9,14,19.5,230,605,1155,ok,nein
+Juglans regia,karten,Juglans sp.,0,glm,345,0.5424,0.04302,-0.09068,0.3477,-0.8455,4.5,10.5,16.5,130,780,1955,schwach,nein
+Vitis,karten,Vitis sylvestris,0,glm,660,0.7382,0.06826,0.01309,0.2648,0.03107,3,10,17,380,1080,2055,ok,nein
+Ericaceae,karten,Erica arborea + Arbutus unedo,0,glm,573,0.9505,0.04389,0.2952,0.1365,0.4479,10,14,18,405,880,1505,ok,nein
+Plantago,karten,Plantago lanceolata + Plantago Lanceolata,0,glm,5216,0.9283,0.1005,0.6019,0.3199,0.5416,1.5,8.5,16,205,1005,2105,ok,nein
+Ephedra distachya type,karten,Ephedra distachya,0,glm,1252,0.8414,0.09743,0.1711,0.3231,0.2204,0,7.5,14.5,55,255,580,ok,nein
+Thalictrum,karten,Thalictrum aquilegifolium + Thalictrum minus,0,glm,4856,0.834,0.1492,0.4164,0.4715,0.331,-4,5.5,14.5,255,980,2030,ok,nein
+Amaranthaceae,empd2,Chenopodiaceae/Amaranthaceae >= 2 %,0,glm,946,0.7669,0.1278,0.1475,0.4149,0.1381,2,13.5,25,80,355,780,ok,nein
+Amaranthaceae,empd2,Chenopodiaceae/Amaranthaceae >= 5 %,1,glm,512,0.7733,0.08695,0.0974,0.3132,0.1021,2.5,14,25,80,305,680,ok,nein
+Amaranthaceae,gbif,Haloxylon + Anabasis + Noaea mucronata + Atriplex halimus,2,glm,1075,0.8028,0.122,0.1334,0.381,0.1717,8.5,17,25.5,80,705,1955,ok,nein
+Amaranthaceae,karten,Chenopodium glaucum,3,glm,3631,0.8947,0.1239,0.4651,0.3931,0.4015,2,7,12.5,130,805,1880,ok,nein
+Artemisia,empd2,Artemisia >= 2 %,0,glm,808,0.7535,0.1184,0.1757,0.4081,0.1289,0,12,25,55,280,680,ok,nein
+Artemisia,empd2,Artemisia >= 5 %,1,glm,388,0.8236,0.06812,0.1875,0.2493,0.2163,2,11.5,22,80,255,530,ok,nein
+Artemisia,gbif,Artemisia herba-alba + Artemisia sieberi,2,glm,259,0.8799,0.03566,0.1035,0.1361,0.2331,10,15.5,21,105,380,855,ok,nein
+Sarcopoterium spinosum type,gbif,Sarcopoterium spinosum,0,glm,248,0.9215,0.03544,0.06829,0.1228,0.3038,12.5,17,22,355,805,1405,ok,nein
+Cichorioideae,empd2,Asteraceae subf. Cichorioideae >= 2 %,1,glm,912,0.6791,0.1052,0.1136,0.3599,0.1174,4,15,25.5,105,705,1905,ok,nein
+Poaceae,empd2,Poaceae >= 10 %,1,glm,2480,0.6115,0.2051,0.1195,0.6368,0.03396,-2,9.5,21,355,1305,2330,ok,nein
+Ceratonia,karten,Ceratonia Siliqua,,,,,,,,,,,,,,,nur Levante-Teilkarte,nein
+Ziziphus type,karten,Ziziphus Spina-christi,,,,,,,,,,,,,,,nur Levante-Teilkarte,nein
+Acacia,karten,Acacia Raddiana/Tortilis,,,,,,,,,,,,,,,nur Levante-Teilkarte,nein
+Ephedra fragilis type,karten,Ephedra Aphylla,,,,,,,,,,,,,,,nur Levante-Teilkarte,nein
+Myrtus,karten,,,,,,,,,,,,,,,,keine Daten,nein
+Styrax,karten,,,,,,,,,,,,,,,,keine Daten,nein
+Tamarix,karten,,,,,,,,,,,,,,,,keine Daten,nein
+Asteroideae indet.,karten,,,,,,,,,,,,,,,,keine Daten,nein
+Capparis,karten,,,,,,,,,,,,,,,,keine Daten,nein
+Centaurea,karten,,,,,,,,,,,,,,,,keine Daten,nein
+Cichorioideae,karten,,,,,,,,,,,,,,,,keine Daten,nein
+Cistaceae,karten,,,,,,,,,,,,,,,,keine Daten,nein
+Citrus,karten,,,,,,,,,,,,,,,,keine Daten,nein
+Geranium,karten,,,,,,,,,,,,,,,,keine Daten,nein
+Poaceae,karten,,,,,,,,,,,,,,,,keine Daten,nein
+Theligonum,karten,,,,,,,,,,,,,,,,keine Daten,nein
+Zygophyllum,karten,,,,,,,,,,,,,,,,keine Daten,nein

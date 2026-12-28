@@ -10,87 +10,93 @@ Pollentypen ist ein **Entwurf und noch nicht vom Autor bestätigt**.
 
 ```
 kinneret-recon taxa-karten <Ordner diss>   # einmalig, liest nur; schreibt _local_data/taxa_karten.npz
-kinneret-recon taxa-tf                     # rund 10 s; mit --vergleich zusätzlich das Netz (rund 2 min)
+kinneret-recon taxa-gbif                   # GBIF-Fundkarten, rund 40 s; schreibt _local_data/gbif_karten.npz
+# EMPD2.sqlite3 (21 MB, PANGAEA) nach _local_data/empd2/empd2.sqlite3 laden; die Prüfsumme wird kontrolliert
+kinneret-recon taxa-tf                     # rund 15 s; mit --vergleich zusätzlich das Netz (rund 4 min)
 python tools/taxa_tf_abbildung.py
+python tools/taxa_quellen_vergleich.py     # Quellen auf denselben Pollenproben vergleichen
 ```
 
 | Datei | Inhalt |
 | --- | --- |
-| [zuordnung_kinneret.toml](../data/taxa/zuordnung_kinneret.toml) | Entwurf Pollentyp → Karten, mit Begründung und Alternativen |
+| [zuordnung_kinneret.toml](../data/taxa/zuordnung_kinneret.toml) | Entwurf Pollentyp → Quelle und Karten, mit Begründung und Alternativen |
 | [transferfunktionen.csv](../data/taxa/transferfunktionen.csv) | Güte und Klimabereiche, auch für die Alternativen |
 | `data/taxa/transferfunktionen.npz` | log L auf dem Raster P × T, Parameter, Normierung, Prüfsummen der Quellen |
 
-Quellen (`diss/src/my_reconst/my_ohrid/data/in/climate_data/`): `taxa_distribution_ww.rdata` (283 Karten, 0,5°),
-`cru_tann_europe.nc`, `cru_pann_europe.nc` (CRU 1961–1990). Die SHA256-Werte werden beim Einlesen geprüft. Die Karten
-beruhen auf veröffentlichten Atlanten und bleiben lokal, weil dieses Repo öffentlich ist; eingecheckt sind nur die
-angepassten Funktionen.
+### Quellen
+
+| Kürzel | Quelle | Vorhanden / fehlend |
+| --- | --- | --- |
+| `karten` | Dissertation, `diss/src/my_reconst/my_ohrid/data/in/climate_data/taxa_distribution_ww.rdata` (283 Karten, 0,5°) | wie kartiert |
+| `gbif` | [GBIF](https://www.gbif.org)-Kartenkacheln, Abruf 28.12.2026 | mindestens ein Fund / kein Fund bei mindestens 20 Gefäßpflanzenfunden in der Zelle |
+| `empd2` | Moderne Pollenproben, [EMPD2](https://doi.org/10.1594/PANGAEA.909130), CC BY 4.0 | Anteil an der Landpflanzensumme ab bzw. unter dem Mindestanteil |
+
+Klima für alle: `cru_tann_europe.nc`, `cru_pann_europe.nc` (CRU 1961–1990) aus demselben Ordner in `diss`. Karten und
+EMPD2 sind per SHA256 gebunden, GBIF ändert sich laufend. Die Rohdaten bleiben lokal, weil dieses Repo öffentlich ist
+(Atlaskarten, GBIF-Funde teils CC BY-NC); eingecheckt sind nur die angepassten Funktionen.
 
 ## Verfahren
 
-- 10.166 Landzellen im Klimafenster (10,75° W–59,75° O, 25,25–80,25° N), Gewicht nach Fläche.
-- Künstliche Absenzen in Klimaten, die im Fenster nicht vorkommen (Idee aus `all_trafo.R`). Das ist eine Annahme:
+- 10.166 Landzellen im Klimafenster (10,75° W–59,75° O, 25,25–80,25° N), Gewicht nach Fläche. GBIF: 8.073 ausreichend
+  erfasste Zellen. EMPD2: Proben mit mindestens 100 Pollenkörnern; Proben derselben Zelle teilen sich ein Gewicht.
+- Künstliche Absenzen in Klimaten, die im ganzen Fenster nicht vorkommen (Idee aus `all_trafo.R`). Das ist eine Annahme:
   Außerhalb des beobachteten Klimas gilt der Pollentyp als fehlend. Kein SMOTE.
-- Prüfung mit 5 Teilen aus ganzen 10°-Blöcken, Training nur mit mehr als 100 km Abstand. Bewertet werden nur echte Zellen.
+- Prüfung mit 5 Teilen aus ganzen 10°-Blöcken, Training nur mit mehr als 100 km Abstand. Bewertet werden nur echte Zellen
+  oder Proben.
 - Verglichen wurden eine logistische Regression mit quadratischen Termen (`glm`, Nische mit genau einem Maximum) und
   ein Netz wie in der Dissertation (`nnet`, 6 Knoten, decay 0,015):
 
-| Mittel über 13 Pollentypen | AUC | Brier-Gewinn | log-loss-Gewinn |
+| Mittel über 16 Pollentypen | AUC | Brier-Gewinn | log-loss-Gewinn |
 | --- | --- | --- | --- |
-| glm (**Standard**) | 0,857 | 0,221 | 0,223 |
-| nnet | 0,837 | 0,171 | 0,131 |
+| glm (**Standard**) | 0,852 | 0,207 | 0,222 |
+| nnet | 0,831 | 0,156 | 0,123 |
 
 Gewinn: Verbesserung gegenüber der bloßen Häufigkeit im Training (0 = keine, 1 = perfekt). Eine Funktion heißt
 `ok`, wenn beide Gewinne positiv sind, sonst `schwach`. Die Wahl des Verfahrens beruht auf denselben Prüfdaten.
 
+## Welche Quelle für die Trockenzeiger?
+
+Fairer Vergleich auf denselben EMPD2-Zellen, jede Quelle ohne den Testblock trainiert (`tools/taxa_quellen_vergleich.py`).
+AUC für „Pollenanteil ab 5 %“:
+
+| Pollentyp | Trainingsquelle | ganzes Fenster | südlich 42° N |
+| --- | --- | --- | --- |
+| *Artemisia* | **Pollenproben ab 2 %** | 0,83 | 0,81 |
+| | GBIF, Steppenarten | 0,63 | 0,64 |
+| Amaranthaceae | **Pollenproben ab 2 %** | 0,78 | 0,56 |
+| | GBIF, Steppenarten | 0,78 | 0,64 |
+| | *Chenopodium glaucum* (alter Lauf) | 0,42 | 0,37 |
+| Cichorioideae | Pollenproben ab 2 % | 0,78 | 0,49 |
+| Poaceae | Pollenproben ab 10 % | 0,75 | 0,61 |
+| *Olea* | **Karten** | 0,93 | 0,74 |
+| | Pollenproben ab 2 % | 0,92 | 0,69 |
+
+- *Artemisia*: klar Pollenproben. Amaranthaceae: insgesamt gleich; Pollenproben gewählt, weil sie den Pollentyp selbst
+  messen und keine Auswahl von Steppenarten nötig ist. Im Mittelmeerraum trennen beide schwach.
+- **Cichorioideae und Poaceae bleiben ohne Funktion:** Im Mittelmeerraum haben sie kein bzw. nur ein schwaches
+  Klimasignal. Beide sind als Alternative in der CSV bewertet.
+- Die alte Zuordnung Amaranthaceae → *Chenopodium glaucum* sagt den Pollenanteil verkehrt herum voraus (AUC < 0,5).
+- Quelle und Schwelle wurden anhand dieser Zahlen gewählt; sie sind also keine unabhängige Bestätigung.
+- Trockene Pollenproben stammen überwiegend aus dem Iran, aus Israel gibt es nur eine.
+
 ## Ergebnis für Kinneret
 
-- 13 von 33 Pollentypen haben eine Funktion, 11 davon `ok`. Zusammen 45 % der mittleren Pollensumme, nur `ok`: 32 %.
-- **Schwach:** *Quercus ithaburensis* type (12,7 % der Pollensumme) mit den Karten der Sektion Cerris, und *Juglans*.
-  Alle sommergrünen Eichen zusammen sind gut vorhersagbar (Brier-Gewinn 0,58), reichen aber bis Skandinavien und
-  passen damit schlechter zur Levante.
-- *Vitis* ist nur knapp besser als die Häufigkeit.
-- **Keine Funktion, nur Levante-Teilkarte (10–21 Zellen):** Amaranthaceae, *Artemisia*, *Sarcopoterium*, *Ceratonia*,
-  *Ziziphus*, *Acacia*, *Ephedra fragilis* type. Außerhalb der Teilkarte ist das Vorkommen unbekannt; eine 0 als
-  Absenz zu werten, wäre falsch.
-- **Keine Karte:** 13 Typen, darunter Poaceae (25,8 %) und Cichorioideae (9,7 %).
+- 16 von 33 Pollentypen haben eine Funktion, 14 davon `ok`. Zusammen 60 % der mittleren Pollensumme, nur `ok`: 47 %
+  (vorher 45 % bzw. 32 %).
+- **Trockenseite jetzt abgedeckt:** *Artemisia* P 55–680 mm, Amaranthaceae 80–780 mm (5–95 %), *Sarcopoterium* 355–1405 mm.
+- **Schwach:** *Quercus ithaburensis* type (12,7 % der Pollensumme) mit den Funden der Art selbst; der Brier-Gewinn ist
+  0,00, die Trennschärfe gut (AUC 0,89). Klimatisch passt das besser zur Levante als die Zerreichen- oder die Karte
+  aller sommergrünen Eichen. Auch *Juglans* ist schwach, *Vitis* nur knapp besser als die Häufigkeit.
+- **Keine Funktion, nur Levante-Teilkarte (10–21 Zellen):** *Ceratonia*, *Ziziphus*, *Acacia*, *Ephedra fragilis* type.
+- **Keine Daten:** 13 Typen, darunter Poaceae (25,8 %) und Cichorioideae (9,7 %), siehe oben.
 
-**Folge:** Unter den Typen mit nennenswertem Anteil fehlen gerade die Trockenzeiger. In einem Vorversuch (nicht
-eingecheckt) hing der rekonstruierte Niederschlagsverlauf stark davon ab, ob die Teilkarten-Taxa mitliefen
-(*r* zum Biom-Modell 0,83 mit, −0,14 ohne). Vor dem Einsatz im Modell braucht es deshalb vollständige Karten
-mindestens für *Artemisia*, Amaranthaceae und *Sarcopoterium*.
-
-## Datensuche für die Trockenzeiger (28.12.2026)
-
-Explorativ, noch nicht übernommen. Vorkommen: mindestens ein GBIF-Fund in der 0,5°-Zelle. Absenz: kein Fund, obwohl
-mindestens 20 Gefäßpflanzenfunde vorliegen (8.073 Zellen). Verfahren und Prüfung sonst wie oben (`glm`).
-
-| Pollentyp aus GBIF | Zellen | AUC | Brier-Gewinn | log-loss-Gewinn | P 5–95 % [mm] |
-| --- | --- | --- | --- | --- | --- |
-| *Sarcopoterium spinosum* | 248 | 0,92 | 0,07 | 0,30 | 355–1405 |
-| *Artemisia*, Steppenarten (*herba-alba*, *sieberi*) | 259 | 0,88 | 0,10 | 0,23 | 105–855 |
-| Amaranthaceae, Steppe (*Haloxylon*, *Anabasis*, *Noaea*, *Atriplex halimus*) | 1075 | 0,80 | 0,13 | 0,17 | 80–1955 |
-| *Quercus ithaburensis* | 162 | 0,89 | 0,00 | 0,23 | 455–1205 |
-| zum Vergleich: *Artemisia*, ganze Gattung | 5440 | 0,77 | 0,27 | 0,18 | 255–2230 |
-| zum Vergleich: Amaranthaceae, ganze Familie | 6324 | 0,75 | 0,08 | 0,08 | 155–2205 |
-
-- Mit höheren Schwellen (100 oder 500 Funde) bleiben die Aussagen für die ersten vier Zeilen gleich, der Brier-Gewinn
-  schwankt aber (z. B. *Sarcopoterium* 0,06 und 0,23).
-- **Schwäche von GBIF:** Von 732 Nahost-Zellen haben nur 383 mindestens 20 Pflanzenfunde. Die Funde liegen überwiegend
-  in Israel, bei *A. herba-alba* in Spanien (4.474 von 4.684); Syrien, Irak und Saudi-Arabien sind kaum erfasst.
-- Ganze Gattung bzw. Familie sind keine Trockenzeiger. Der Pollentyp umfasst sie aber: Die Beschränkung auf
-  Steppenarten ist eine fachliche Annahme für die Levante.
-
-| Quelle | Lizenz | Eignung |
-| --- | --- | --- |
-| [GBIF](https://www.gbif.org) | je Datensatz CC0, CC BY oder CC BY-NC | Nahost-Funde fast nur CC BY-NC; zum Zitieren Download mit DOI (Konto nötig) |
-| [EMPD2](https://doi.org/10.1594/PANGAEA.909130), moderne Pollenproben | CC BY 4.0 | misst den Pollentyp selbst, auch Poaceae und Cichorioideae. Laut Metadaten (GitHub, `meta.tsv`) 6.449 Proben im Fenster, 201 in Nahost, davon 1 in Israel; bei P < 300 mm 161 Proben in 44 Zellen, meist Iran |
-| [Atlas Florae Europaeae](https://tietopankki.luomus.fi/the-database-of-atlas-florae-europaeae/) | nicht frei, Anfrage und Gebühr | nur Europa, für die Levante ungeeignet |
-
-**Empfehlung:** GBIF für *Sarcopoterium* und *Quercus ithaburensis* übernehmen, für *Artemisia* und Amaranthaceae
-zusätzlich EMPD2 prüfen. Dort zählt nicht das bloße Vorkommen (Ferntransport), sondern ein Mindestanteil; ungetestet.
+In einem Vorversuch (nicht eingecheckt) hing der rekonstruierte Niederschlagsverlauf stark an den Trockenzeigern
+(*r* zum Biom-Modell 0,83 mit den alten Teilkarten, −0,14 ohne). Er ist mit den neuen Funktionen zu wiederholen.
 
 ## Offen
 
 1. Zuordnung durch den Autor bestätigen (`bestaetigt = true`), vor allem *Quercus ithaburensis* type.
-2. Trockenzeiger: Datenquelle wählen (Abschnitt Datensuche).
-3. Vorkommen einer Art ist nicht dasselbe wie ihr Pollen im Kern (Ferntransport, Pollenproduktion): im Modell prüfen.
+2. „Vorhanden“ bedeutet je Quelle etwas anderes (Verbreitung, Fund, Pollenanteil). Die absoluten Wahrscheinlichkeiten
+   sind deshalb zwischen Pollentypen nicht vergleichbar; das Modell muss jede Funktion einzeln normieren.
+3. Für eine Veröffentlichung: GBIF-Download mit DOI (Konto nötig).
+4. Vorkommen einer Art ist nicht dasselbe wie ihr Pollen im Kern (Ferntransport, Pollenproduktion): im Modell prüfen.

@@ -5,13 +5,11 @@
 Der Nutzer hat die Priorität geändert: Der bitgenaue Nachbau der alten R-Läufe endet, stattdessen entsteht direkt
 die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
 
-- **Fertig:** Tests laufen unter Windows; Transferfunktionen für 13 Kinneret-Pollentypen trainiert und räumlich
-  geprüft, 11 davon brauchbar ([Bericht](../taxa_transferfunktionen.md)).
+- **Fertig:** Tests laufen unter Windows; Transferfunktionen für 16 Kinneret-Pollentypen trainiert und räumlich
+  geprüft, 14 davon brauchbar; Trockenzeiger aus Pollenproben (EMPD2) und GBIF-Funden ([Bericht](../taxa_transferfunktionen.md)).
 - **Aktuell (wartet auf den Nutzer):** Zuordnung Pollentyp → Karten bestätigen
   ([Entwurf](../../data/taxa/zuordnung_kinneret.toml)).
-- **Begonnen:** Ersatz für die Levante-Teilkarten der Trockenzeiger (*Artemisia*, Amaranthaceae, *Sarcopoterium*):
-  GBIF und EMPD2 sind geeignet, noch nichts übernommen ([Datensuche](../taxa_transferfunktionen.md)).
-- **Als Nächstes:** Trainingsdaten daraus aufbauen, dann Taxon-Modell im C++-Kern. Noch keine fossile Taxon-Rekonstruktion.
+- **Als Nächstes:** Taxon-Modell im C++-Kern. Noch keine fossile Taxon-Rekonstruktion.
 
 ## Früherer Stand
 

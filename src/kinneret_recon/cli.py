@@ -1,4 +1,4 @@
-"""Kommandozeile: ``kinneret-recon run|compare|config|cru-extract|cru-prior|katalog|batch|app-daten|app|ketten|thesis-import|thesis-baseline|taxa-karten|taxa-tf``."""
+"""Kommandozeile: ``kinneret-recon run|compare|config|cru-extract|cru-prior|katalog|batch|app-daten|app|ketten|thesis-import|thesis-baseline|taxa-karten|taxa-gbif|taxa-tf``."""
 
 from __future__ import annotations
 
@@ -395,16 +395,28 @@ def cmd_taxa_karten(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_taxa_gbif(a: argparse.Namespace) -> int:
+    from .gbif import laden
+
+    print(laden(a.output))
+    return 0
+
+
 def cmd_taxa_tf(a: argparse.Namespace) -> int:
     import numpy as np
 
     from . import taxa_tf as tf
+    from .pollenproben import EMPD2_URL
 
-    if not Path(a.karten).is_file():
-        raise SystemExit(f"{a.karten} fehlt: zuerst kinneret-recon taxa-karten <Ordner diss> ausfuehren")
     typen = tf.lade_zuordnung(a.zuordnung)
+    genutzt = {"karten"} | {x.quelle for t in typen for x in (t.auswahl, *t.alternativen)}
+    hilfe = dict(karten="kinneret-recon taxa-karten <Ordner diss>", gbif="kinneret-recon taxa-gbif",
+                 empd2=f"{EMPD2_URL} dorthin laden")
+    for q in tf.QUELLEN:
+        if q in genutzt and not Path(getattr(a, q)).is_file():
+            raise SystemExit(f"{getattr(a, q)} fehlt: {hilfe[q]}")
     verfahren = tf.VERFAHREN if a.vergleich else (a.verfahren,)
-    td, zeilen, zustand = tf.rechne(a.karten, typen, verfahren, jobs=a.jobs)
+    norm, zeilen, zustand = tf.rechne(tf.Dateien(a.karten, a.gbif, a.empd2), typen, verfahren, jobs=a.jobs)
     haupt = [d for d in zeilen if d["variante"] == 0]
     for v in verfahren:
         m = {k: np.mean([d[k] for d in haupt if d["verfahren"] == v]) for k in ("auc", "bss", "lss")}
@@ -420,12 +432,12 @@ def cmd_taxa_tf(a: argparse.Namespace) -> int:
                     + f",{'ok' if tf.brauchbar(d) else 'schwach'},{'ja' if bestaetigt[d['pollentyp']] else 'nein'}\n")
         for t in typen:
             if zustand[t.name] != "ok":
-                f.write(f"{t.name},{' + '.join(t.karten)}," + "," * (len(spalten) - 2) + f"{zustand[t.name]},"
+                f.write(f"{t.name},{t.auswahl.quelle},{t.auswahl}," + "," * (len(spalten) - 3) + f"{zustand[t.name]},"
                         f"{'ja' if t.bestaetigt else 'nein'}\n")
-    tf.speichere(a.output, td, zeilen, a.verfahren)
+    tf.speichere(a.output, norm, zeilen, a.verfahren)
     for d in haupt:
         if d["verfahren"] == a.verfahren:
-            print(f"  {d['pollentyp']:27s} {d['zellen']:5d} Zellen  AUC {d['auc']:.2f}  Brier-Gewinn {d['bss']:5.2f}  "
+            print(f"  {d['pollentyp']:27s} {d['quelle']:6s} {d['vorkommen']:5d} Vorkommen  AUC {d['auc']:.2f}  Brier-Gewinn {d['bss']:5.2f}  "
                   f"T {d['T_05']:.0f}-{d['T_95']:.0f} Grad C  P {d['P_05']:.0f}-{d['P_95']:.0f} mm"
                   + ("" if tf.brauchbar(d) else "  SCHWACH"))
     for n, s in zustand.items():
@@ -570,9 +582,15 @@ def main(argv=None) -> int:
     tk.add_argument("-o", "--output", default="_local_data/taxa_karten.npz")
     tk.set_defaults(func=cmd_taxa_karten)
 
+    tg = sub.add_parser("taxa-gbif", help="Fundkarten der Zeigerarten von GBIF laden (lokale Datei, nicht eingecheckt)")
+    tg.add_argument("-o", "--output", default="_local_data/gbif_karten.npz")
+    tg.set_defaults(func=cmd_taxa_gbif)
+
     tt = sub.add_parser("taxa-tf", help="Transferfunktionen je Pollentyp trainieren und raeumlich pruefen")
     tt.add_argument("zuordnung", nargs="?", default="data/taxa/zuordnung_kinneret.toml")
     tt.add_argument("--karten", default="_local_data/taxa_karten.npz")
+    tt.add_argument("--gbif", default="_local_data/gbif_karten.npz")
+    tt.add_argument("--empd2", default="_local_data/empd2/empd2.sqlite3")
     tt.add_argument("-o", "--output", default="data/taxa/transferfunktionen.npz")
     tt.add_argument("--verfahren", choices=("glm", "nnet"), default="glm", help="gespeichertes Verfahren")
     tt.add_argument("--vergleich", action="store_true", help="beide Verfahren bewerten (langsamer)")

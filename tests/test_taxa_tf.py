@@ -1,13 +1,16 @@
 """Transferfunktionen je Pollentyp: ohne die lokalen Kartendaten pruefbar (kuenstliche Karten)."""
 
 import gzip
+import sqlite3
 import struct
+from contextlib import closing
 from pathlib import Path
 
 import numpy as np
 import pytest
 from scipy.optimize import check_grad
 
+from kinneret_recon import gbif, pollenproben
 from kinneret_recon import taxa_karten as tk
 from kinneret_recon import taxa_tf as tf
 
@@ -56,7 +59,7 @@ def test_folds_mit_abstand(td):
 
 @pytest.mark.parametrize("verfahren", tf.VERFAHREN)
 def test_nische_wird_gefunden(td, verfahren):
-    y = td.maske(["Nische"])
+    y = td.maske(tf.Auswahl(("Nische",)))
     lo, mi, hi = tf.quantile(tf.raster(verfahren, td.anpassen(verfahren, y), td.norm)).T
     assert lo[0] < 15 < hi[0] and lo[1] < 700 < hi[1]
     assert abs(mi[0] - 15) < 2 and abs(mi[1] - 700) < 150
@@ -77,7 +80,7 @@ def test_glm_gradient(td, monkeypatch):
     gefangen = {}
     original = tf.minimize
     monkeypatch.setattr(tf, "minimize", lambda f, x0, **kw: gefangen.update(f=f) or original(f, x0, **kw))
-    y = td.maske(["Nische"]).astype(float)
+    y = td.maske(tf.Auswahl(("Nische",))).astype(float)
     for fit in (tf._fit_glm, tf._fit_nnet):
         fit(td.z[::20], y[::20], td.flaeche[::20])
         f = gefangen["f"]
@@ -86,12 +89,91 @@ def test_glm_gradient(td, monkeypatch):
 
 
 def test_status(td):
-    assert tf.status(td, ()) == "keine Karte"
-    assert tf.status(td, ("Klein",)) == "nur Levante-Teilkarte"
-    assert tf.status(td, ("Selten",)) == "zu wenige Zellen"
-    assert tf.status(td, ("Nische", "Klein")) == "ok"
+    assert tf.status(td, tf.Auswahl(("Klein",))) == "nur Levante-Teilkarte"
+    assert tf.status(td, tf.Auswahl(("Selten",))) == "zu wenige Vorkommen"
+    assert tf.status(td, tf.Auswahl(("Nische", "Klein"))) == "ok"
     with pytest.raises(KeyError):
-        tf.status(td, ("nische",))
+        tf.status(td, tf.Auswahl(("nische",)))
+    with pytest.raises(ValueError):
+        tf.Auswahl(("Nische",), "empd2")  # Mindestanteil fehlt
+
+
+def test_nicht_erfasstes_klima_ist_keine_absenz(td, monkeypatch):
+    """Fehlen Zellen (schlecht erfasste Gebiete), bleiben die kuenstlichen Absenzen die des ganzen Fensters."""
+    k = td.karten
+    kalt = k.temp < 15
+    teil = tk.Karten(k.lat[kalt], k.lon[kalt], k.temp[kalt], k.pann[kalt], k.namen, k.vorkommen[kalt],
+                     k.zellen_global, k.teilkarte)
+    t2 = tf.Trainingsdaten.aus(teil, klima=(k.temp, k.pann))
+    assert t2.norm == td.norm
+    zahl = []
+    monkeypatch.setattr(tf, "fit", lambda verfahren, z, y, w: zahl.append(len(y)))
+    td.anpassen("glm", td.maske(tf.Auswahl(("Nische",))))
+    t2.anpassen("glm", t2.maske(tf.Auswahl(("Nische",))))
+    assert zahl[0] - len(k.lat) == zahl[1] - kalt.sum() > 0
+
+
+def _feld(nr, art, wert):
+    def varint(n):
+        out = b""
+        while n > 127:
+            out, n = out + bytes([n & 127 | 128]), n >> 7
+        return out + bytes([n])
+    return varint(nr << 3 | art) + (varint(wert) if art == 0 else varint(len(wert)) + wert)
+
+
+def test_gbif_kachel_lesen():
+    def punkt(x, y, wert):  # Geometrie: MoveTo(1), zickzack-kodiert
+        zz = [(v << 1) ^ (v >> 31) for v in (x, y)]
+        g = b"".join(_feld(0, 0, v)[1:] for v in (9, *zz))
+        return _feld(2, 2, _feld(2, 2, bytes([0, wert])) + _feld(3, 0, 1) + _feld(4, 2, g))
+    ebene = _feld(1, 2, b"occurrence") + punkt(10, 511, 0) + punkt(-3, 5, 0) + punkt(300, 0, 1) \
+        + _feld(3, 2, b"total") + _feld(4, 2, _feld(4, 0, 7)) + _feld(4, 2, _feld(4, 0, 900)) + _feld(5, 0, 512)
+    soll = [(10.5 / 512, 511.5 / 512, 7), (300.5 / 512, 0.5 / 512, 900)]  # (-3, 5) liegt im Randpuffer
+    assert gbif.lies_kachel(_feld(3, 2, ebene)) == soll
+    assert gbif.lies_kachel(b"") == []
+
+
+def test_gbif_absenz_nur_bei_genug_aufwand(td):
+    k = td.karten
+    funde = np.zeros((2, tk.N_LAT, tk.N_LON), int)
+    i, j = np.floor((k.lat + 90) * 2).astype(int), np.floor((k.lon + 180) * 2).astype(int)
+    funde[0, i[:10], j[:10]] = gbif.MIN_AUFWAND
+    funde[0, i[10], j[10]] = gbif.MIN_AUFWAND - 1
+    funde[1, i[3], j[3]] = 1
+    g = gbif.als_karten(k, [gbif.AUFWAND, "Art"], funde)
+    np.testing.assert_array_equal(g.lat, k.lat[:10])
+    assert list(g.namen) == ["Art"] and np.flatnonzero(g.vorkommen[:, 0]).tolist() == [3]
+
+
+def test_pollenproben_lesen(td, tmp_path):
+    k = td.karten
+    pfad = tmp_path / "empd.sqlite3"
+    with closing(sqlite3.connect(pfad)) as c:
+        c.executescript("""CREATE TABLE metadata (samplename, latitude, longitude, locationreliability, samplecontext);
+            CREATE TABLE p_vars (var_, acc_varname, groupid);
+            CREATE TABLE p_counts (samplename, var_, count);
+            INSERT INTO p_vars VALUES (1, 'Artemisia', 'HERB'), (2, 'Quercus', 'TRSH'), (3, 'Typha', 'AQUA'),
+                                      (4, 'Artemisia', 'HERB');""")
+        orte = {"a": (k.lat[0], k.lon[0], "A", "lake"), "b": (k.lat[0], k.lon[0], "NULL", "NULL"),
+                "c": (k.lat[5], k.lon[5], "B", "bog"), "meer": (k.lat[5], k.lon[5], "A", "marine"),
+                "x": (k.lat[5], k.lon[5], "X", "lake"), "null": ("NULL", "NULL", "A", "lake"),
+                "wenig": (k.lat[5], k.lon[5], "A", "lake"), "fern": (-40.0, 100.0, "A", "lake")}
+        for n, o in orte.items():
+            c.execute("INSERT INTO metadata VALUES (?,?,?,?,?)", (n, *o))
+            x = [(1, 10), (4, 10), (2, 180), (3, 999)] if n != "wenig" else [(1, 5), (2, 20), (3, 999)]
+            c.executemany("INSERT INTO p_counts VALUES (?,?,?)", [(n, *v) for v in x])
+        c.commit()
+    d, w = pollenproben.lies(pfad, k, pruefe=False)
+    assert list(d.namen) == ["Artemisia", "Quercus"]
+    np.testing.assert_allclose(d.vorkommen, [[0.1, 0.9]] * 3)  # Synonyme addiert, Wasserpflanzen nicht in der Summe
+    np.testing.assert_allclose(w, [0.5, 0.5, 1])
+    np.testing.assert_allclose(d.temp, k.temp[[0, 0, 5]])
+    t = tf.Trainingsdaten.aus(d, w, (k.temp, k.pann))
+    assert t.maske(tf.Auswahl(("Artemisia",), "empd2", 0.1)).all()
+    assert not t.maske(tf.Auswahl(("Artemisia",), "empd2", 0.11)).any()
+    with pytest.raises(ValueError, match="Pruefsumme"):
+        pollenproben.lies(pfad, k)
 
 
 def test_rdata_karten_lesen(tmp_path):
@@ -115,8 +197,8 @@ def test_zuordnung_deckt_alle_kinneret_taxa_ab():
 
 def test_gespeicherte_transferfunktionen():
     d = np.load(MODELL)
-    typen = {t.name: " + ".join(t.karten) for t in tf.lade_zuordnung(ZUORDNUNG)}
-    assert [typen[n] for n in d["pollentyp"]] == list(d["karten"])  # passt zur aktuellen Zuordnung
+    typen = {t.name: (str(t.auswahl), t.auswahl.quelle) for t in tf.lade_zuordnung(ZUORDNUNG)}
+    assert [typen[n] for n in d["pollentyp"]] == list(zip(d["karten"], d["quelle"]))  # passt zur aktuellen Zuordnung
     norm = tf.Normierung(*d["normierung"])
     for p, l in zip(d["parameter"], d["log_l"]):
         soll = tf.raster(str(d["verfahren"]), p, norm, d["temp"], d["pann"])
