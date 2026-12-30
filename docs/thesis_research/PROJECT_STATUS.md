@@ -43,7 +43,7 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
   Gewichte der Pollentypen zusätzlich aus modernen Pollenproben, eigene Ortsabweichung je See. Die Stärke von Karten und Dirichlet war vor der Rechnung
   festgelegt (Commit `016983c`). An künstlichen Daten geprüft.
   Der Blindtest an echten Kernen ist mit dem Hauptmodell gerechnet; Ergebnis und Grenzen stehen im privaten Daten-Repo (`BLINDTEST.md`). Ein anschließender
-  Test des zeitlichen Verlaufs ist ebenfalls gerechnet (dort `ZEITTEST.md`); vor weiteren Läufen ist das Modell zu überarbeiten. Kein Stapellauf, keine Fossilrekonstruktion.
+  Test des zeitlichen Verlaufs ist ebenfalls gerechnet (dort `ZEITTEST.md`); eine Wiederholung mit erweiterten Lernproben ebenso (30.12.2026). Vor weiteren Läufen werden die Altersmodelle geprüft, danach ist das Modell zu überarbeiten. Kein Stapellauf, keine Fossilrekonstruktion.
 - **Nicht begonnen:** Totes Meer, Anzeige in der App.
 
 ## Früherer Stand
