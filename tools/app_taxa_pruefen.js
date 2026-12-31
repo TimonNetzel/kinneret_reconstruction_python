@@ -134,8 +134,8 @@ async function pruefe(browser, datei, groesse, thema, name) {
       document.querySelector("#rek-hinweis").textContent, document.title]);
     soll(z[0] === "taxa_birkat_ram" && z[1].length === 6 && z[1].every((x) => x === "birkat_ram/taxa") && /fünf Proben.*unbestätigt/.test(z[2]) && z[3].includes("Birkat Ram"), "Birkat Ram: " + JSON.stringify(z));
     await pruefeSee("birkat_ram", 8);
-    await pruefeExport(["herkunft", "rekonstruktion"]);
     soll(/fünf Proben/.test(await text("herkunft")) && /beiden Seen stützen einander nicht/.test(await text("herkunft")), "Birkat Ram: Hinweise in Woher kommt die Kurve");
+    await pruefeExport(["herkunft", "rekonstruktion"]);
     await ansicht("sensitivitaet");
     soll(/keine Sensitivitätsläufe/.test(await text("sensitivitaet")), "Birkat Ram: Sensitivitaet");
     await ansicht("rekonstruktion");

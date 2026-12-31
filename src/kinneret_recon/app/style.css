@@ -179,7 +179,12 @@ td.ok { color: inherit; } td.schlecht { color: var(--warn); font-weight: 600; }
 .marke { display: inline-block; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); font-size: .8rem; white-space: nowrap; }
 .marke-pollen, .marke-anker, .marke-reihen { border-color: var(--accent); color: var(--accent); }
 .marke-nicht { border-style: dashed; color: var(--muted); }
-@media (max-width: 759px) { .privat .lang { display: none; } }
+@media (max-width: 759px) {
+  .privat .lang { display: none; }
+  .titel { gap: 8px; }
+  .titel h1 { font-size: 1rem; }
+  .standort-wahl { flex: 0 1 auto; min-width: 0; }
+}
 #her-tabelle td, #her-tabelle th { white-space: normal; min-width: 98px; padding: 5px 6px; }
 #her-tabelle th:nth-child(2), #her-tabelle td:nth-child(2) { text-align: right; }
 #her-tabelle .marke { white-space: normal; text-align: center; line-height: 1.25; }

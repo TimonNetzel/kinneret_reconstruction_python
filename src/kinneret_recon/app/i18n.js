@@ -292,7 +292,7 @@ window.KR_TEXTE = {
     her_dP: "$\\Delta P_\\mathrm{ANN}$ gegen 0–2 ka",
     her_kopf_T: "$\\Delta T$ [°C]",
     her_kopf_P: "$\\Delta P$ [mm]",
-    her_tabelle_hinweis: "Median und 95-%-Bereich. Fett mit ✓: Der Bereich schließt 0 aus. Eine Zeile antippen wählt den Lauf. " +
+    her_tabelle_hinweis: "Median und 95-%-Bereich. Fett mit ✓: Der Bereich schließt 0 aus (eine angezeigte 0,0 ist dann gerundet). Eine Zeile antippen wählt den Lauf. " +
       "Das Kennzeichen richtet sich nach „Nur Pollen“, „Pollen und Klimaanker“ und dem Hauptlauf; die übrigen Läufe ändern es nicht.",
     her_seen: "Ähnliche Kurven an beiden Seen stützen einander nicht, weil beide an dieselben Isotopenreihen angepasst sind.",
     hilfe_herkunft: "Der Klimaanker ist das heutige Klima am See; er setzt das Niveau der jüngsten Zeit. Soreq (Höhlenkalk) bestimmt den Niederschlag mit, " +
@@ -592,7 +592,7 @@ window.KR_TEXTE = {
     her_dP: "$\\Delta P_\\mathrm{ANN}$ relative to 0–2 ka",
     her_kopf_T: "$\\Delta T$ [°C]",
     her_kopf_P: "$\\Delta P$ [mm]",
-    her_tabelle_hinweis: "Median and 95 % range. Bold with ✓: the range excludes 0. Tapping a row selects the run. " +
+    her_tabelle_hinweis: "Median and 95 % range. Bold with ✓: the range excludes 0 (a displayed 0.0 is then rounded). Tapping a row selects the run. " +
       "The label follows “Pollen only”, “Pollen and climate anchor” and the main run; the other runs do not change it.",
     her_seen: "Similar curves at both lakes do not support each other, because both are fitted to the same isotope records.",
     hilfe_herkunft: "The climate anchor is the present-day climate at the lake; it sets the level of the youngest period. Soreq (speleothem) co-determines " +
