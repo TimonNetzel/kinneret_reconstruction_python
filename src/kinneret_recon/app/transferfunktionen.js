@@ -71,7 +71,7 @@
       const dom = nSp === 1 ? [0, 1] : [sp / nSp + (sp ? 0.03 : 0), (sp + 1) / nSp - (sp < nSp - 1 ? 0.03 : 0)];
       lay["xaxis" + (b ? b + 1 : "")] = achse({ domain: dom, anchor: sy, range: bT, title: { text: b + nSp < B ? "" : tx("T") } });
       lay["yaxis" + (b ? b + 1 : "")] = achse({ domain: zeile[ze], anchor: sx, range: bP, title: { text: sp ? "" : tx("P") } });
-      ann.push(titel(`(${"abcdefghijklmnopqrstuvwxyz"[b]}) ${st.biome.namen[b]}`, sy + " domain", sx + " domain"));
+      ann.push(titel(`(${"abcdefghijklmnopqrstuvwxyz"[b]}) ${daten[0].modell === "taxa" ? KR.taxon(KR.druck && eng ? st.biome.labels[b] : st.biome.namen[b]) : st.biome.namen[b]}`, sy + " domain", sx + " domain"));
       // Posterior des Hauptlaufs als Flaeche
       traces.push({ type: "heatmap", x: gT, y: gP, z: daten[0].transferfunktionen.dichte_posterior[b], xaxis: sx,
         yaxis: sy, colorscale: dichteSkala(), showscale: false, zmin: 0, zmax: 100, hoverinfo: "skip" });
@@ -117,7 +117,7 @@
     ids.forEach((id, r) => {
       const tf = daten[r].transferfunktionen, name = L(LAEUFE.get(id).titel);
       ["T", "P"].forEach((v, k) => traces.push({
-        type: "bar", orientation: viele ? "h" : "v", [viele ? "y" : "x"]: st.biome.labels, [viele ? "x" : "y"]: tf[v].ci_verhaeltnis, xaxis: k ? "x2" : "x", yaxis: k ? "y2" : "y",
+        type: "bar", orientation: viele ? "h" : "v", [viele ? "y" : "x"]: viele ? st.biome.labels.map(KR.taxon) : st.biome.labels, [viele ? "x" : "y"]: tf[v].ci_verhaeltnis, xaxis: k ? "x2" : "x", yaxis: k ? "y2" : "y",
         marker: { color: farbe(id) }, name: F(name), offsetgroup: String(r), showlegend: k === 0,
         hovertemplate: `${F(name)}<br>${tx(v + "_kurz")} ${viele ? "%{y}: %{x:.2f}" : "%{x}: %{y:.2f}"}<extra></extra>`,
       }));
@@ -149,7 +149,7 @@
     const kopf = [tx("spalte_biom"), `${T} ${tx("median_95")}`, `${T} ${tx("prior_95")}`, `${tx("ci_kurz")} ${T}`,
       `${P} ${tx("median_95")}`, `${P} ${tx("prior_95")}`, `${tx("ci_kurz")} ${P}`, `${tx("trunkierung")} ${T}`,
       `${tx("trunkierung")} ${P}`];
-    const zeilen = st.biome.namen.map((name, b) => `<tr><td>${esc(name)}</td>` +
+    const zeilen = st.biome.namen.map((name, b) => `<tr><td>${d.modell === "taxa" ? KR.taxon(name) : esc(name)}</td>` +
       `<td>${iv(tf.T.posterior, b, 1)}</td><td>${iv(tf.T.prior, b, 1)}</td><td>${fmt(tf.T.ci_verhaeltnis[b], 2)}</td>` +
       `<td>${iv(tf.P.posterior, b, 0)}</td><td>${iv(tf.P.prior, b, 0)}</td><td>${fmt(tf.P.ci_verhaeltnis[b], 2)}</td>` +
       `<td>${fmt(tf.T.grenzen[b][0], 1)}–${fmt(tf.T.grenzen[b][1], 1)}</td>` +

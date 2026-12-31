@@ -1,6 +1,6 @@
 {
-  "name": "Kinneret-Klimarekonstruktion",
-  "short_name": "Kinneret",
+  "name": "Klimarekonstruktion",
+  "short_name": "Klima",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#ffffff",

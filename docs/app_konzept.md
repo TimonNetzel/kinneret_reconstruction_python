@@ -474,6 +474,10 @@ einander nicht stützen: Beide sind an dieselben Isotopenreihen angepasst.
 seinen Tabellen. Sätze enthalten Platzhalter wie `{fehler}`, die Zahl steht daneben und wird erst in der App gerundet. Fehlt die Datei, fehlt der Reiter. Ergebnisse, die
 `wiederholung` tragen, stehen in der Liste, zählen aber nicht in der Summe.
 
+**Abschluss (31.12.2026).** Die App heißt überall „Klimarekonstruktion“, auch im Seitentitel vor dem Laden und als installierte App. Im Export (Abschnitt 12) stehen
+Gattungen und Arten kursiv, jede Abbildung beginnt mit (a), die Legende nennt den Lauf statt „gewählt“, und die Urteile der Prüfungen haben immer genug Rand.
+`tools/app_abbildungen.js` schreibt dieselben Abbildungen nach einer Liste als Vektor-PDF. Es bricht ab, wenn ein Text über den Rand ragt.
+
 **Geprüft.** `tests/test_app_taxa.py` (kurze Ketten mit öffentlichen Daten; Birkat Ram mit einem künstlichen Kern daraus) und `tools/app_taxa_pruefen.js` (Browser, PC und Handy, hell und dunkel, alle acht
 Schalterstellungen); die Zahlen der echten Läufe gegen die abgelegten Tabellen im Daten-Repo (`tests/test_app_daten.py`). App-Daten des Biom-Modells: für
 alle 27 Konfigurationen mit kurzen Ketten vor und nach der Änderung bytegleich, `reference/` unverändert.

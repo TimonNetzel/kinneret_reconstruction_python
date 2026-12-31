@@ -6,7 +6,8 @@
   ([App-Konzept](../app_konzept.md), Abschnitt 14). Das Biom-Modell bleibt unverändert als zweite Gruppe. Die App-Daten liegen im privaten Daten-Repo,
   die öffentliche App enthält sie nicht. Methodenentwurf, keine geprüfte Fossilrekonstruktion.
 - **Fertig:** Ansicht „Prüfungen“ mit bestandenen und nicht bestandenen Tests (Inhalt nur in den privaten Daten).
-- **Als Nächstes:** Abschluss (allgemeiner Titel, Abbildungen für die Zeitschrift, Methodentext).
+- **Fertig:** Abschluss der App: allgemeiner Titel, Abbildungen im Druckformat (`tools/app_abbildungen.js`). Der Methodentext für die Dissertation liegt als Entwurf im privaten Daten-Repo.
+- **Als Nächstes:** Prüfung des Methodentexts durch den Autor. Zusammenführung der Branches nur mit ausdrücklichem Auftrag.
 
 ## Stand 28.12.2026 (Branch `claude/taxa-transferfunktionen`, noch ohne PR)
 

@@ -127,7 +127,7 @@
     G.forEach((g, i) => reihen.forEach(([lauf, farbe, name], k) => {
       const a = fenster.map((f) => lauf.aenderung[g][f]), off = reihen.length > 1 ? (k ? 0.13 : -0.13) : 0;
       traces.push({ type: "scatter", mode: "markers", x: fenster.map((_, j) => j + off), y: a.map((z) => z.median), xaxis: i ? "x2" : "x", yaxis: i ? "y2" : "y",
-        name: tx(name), showlegend: i === 0,
+        name: KR.druck ? lauftitel(lauf.id) : tx(name), showlegend: i === 0, // im Druck gibt es keine Auswahl, auf die sich „gewählt“ bezieht
         marker: { color: farbe, size: 9, symbol: a.map((z) => (z.gesichert ? "circle" : "circle-open")), line: { width: 2, color: farbe } },
         error_y: { type: "data", symmetric: false, array: a.map((z) => z.hi - z.median), arrayminus: a.map((z) => z.median - z.lo), color: farbe, thickness: 2, width: 5 },
         customdata: a.map((z) => bereich(z, ND[g])), hovertemplate: `${tx(name)}: %{customdata}<extra></extra>` });
@@ -138,7 +138,7 @@
     return [traces, layout({ hovermode: "closest", showlegend: !!KR.druck,
       xaxis: xa({ domain: eng ? [0, 1] : [0, 0.46], anchor: "y" }), xaxis2: xa({ domain: eng ? [0, 1] : [0.54, 1], anchor: "y2" }),
       yaxis: ya({ domain: eng ? dom[0] : [0, 0.94], title: { text: "°C" } }), yaxis2: ya({ domain: eng ? dom[1] : [0, 0.94], anchor: "x2", title: { text: "mm" } }),
-      annotations: [titel("(c) " + tx("her_dT"), "y domain", "x domain"), titel("(d) " + tx("her_dP"), "y2 domain", "x2 domain")] })];
+      annotations: [titel(`(${KR.druck ? "a" : "c"}) ` + tx("her_dT"), "y domain", "x domain"), titel(`(${KR.druck ? "b" : "d"}) ` + tx("her_dP"), "y2 domain", "x2 domain")] })];
   }
 
   function tabelle(H, r, tx) {

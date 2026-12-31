@@ -73,7 +73,9 @@
   function baue(p, div) {
     const eng = schmal(div), { lage, koepfe, zeilen } = plan(p, eng), pos = (z) => lage.get(z.gruppe.de + "|" + z.label.de);
     const n = p.reihen ? p.reihen.length : 1, b = p.bereich, ann = [], ticks = new Map();
-    const rand = KR.druck && !eng ? 0.84 : 1; // im Druckstil gibt es keinen rechten Rand fuer die Urteile
+    const laenge = (f) => Math.max(...p.zeilen.map((z) => F(L(f(z))).replace(/<[^>]+>/g, "").length)); // Zeichen, je rund 0,52 Schriftgroessen breit
+    // im Druckstil gibt es keinen rechten Rand; die Urteile bekommen so viel Breite, wie das laengste braucht
+    const rand = KR.druck && !eng ? 1 - (0.52 * KR.druck.schrift * laenge((z) => z.urteil.text) + 10) / (KR.druck.breite * 28.35 - 0.52 * KR.druck.schrift * laenge((z) => z.label) - 16) : 1;
     const traces = Array.from({ length: n }, (_, i) => {
       const zs = p.zeilen.filter((z) => z.reihe === i), mitte = zs.map((z) => (b ? Math.min(b[1], Math.max(b[0], z.wert)) : z.wert)), c = farbe(i);
       const y = zs.map((z) => pos(z) + (n > 1 ? (i ? 0.2 : -0.16) : 0));
@@ -90,7 +92,7 @@
           color: c, thickness: i ? 1.4 : 2, width: zs.every((z) => z.lo === null) ? 0 : 4 },
         customdata: zs.map((z) => `${label(p, z)}: ${wertBereich(p, z)}, ${F(L(z.urteil.text))}`), hovertemplate: "%{customdata}<extra></extra>" };
     });
-    koepfe.forEach(([g, y]) => ann.push({ text: `<b>${F(L(g))}</b>`, xref: "paper", x: 0, xshift: eng ? (KR.druck ? -50 : -90) : 0, y, xanchor: "left", yanchor: "middle", showarrow: false, bgcolor: css("--bg"), borderpad: 1, font: { size: 12, color: css("--fg") } }));
+    koepfe.forEach(([g, y]) => ann.push({ text: `<b>${F(L(g))}</b>`, xref: "paper", x: 0, xshift: eng ? (KR.druck ? -Math.min(50, 0.42 * KR.druck.schrift * Math.max(laenge((z) => z.urteil.text), laenge((z) => z.label))) : -90) : 0, y, xanchor: "left", yanchor: "middle", showarrow: false, bgcolor: css("--bg"), borderpad: 1, font: { size: 12, color: css("--fg") } }));
     const text = F(L(p.achse));
     return [traces, layout({ hovermode: "closest", annotations: ann, showlegend: !!KR.druck && n > 1, margin: { l: 60, r: eng ? 12 : 120, t: 6, b: 28 },
       xaxis: achse(Object.assign({ domain: [0, rand], zeroline: true, zerolinecolor: css("--fg"), zerolinewidth: 1.5, title: KR.druck ? { text: eng ? text.replace(" (", "<br>(") : text } : undefined }, b ? { range: [b[0] - 0.04, b[1] + 0.04] } : {})),

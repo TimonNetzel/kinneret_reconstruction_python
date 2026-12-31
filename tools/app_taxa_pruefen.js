@@ -206,6 +206,10 @@ async function pruefe(browser, datei, groesse, thema, name) {
   await foto("herkunft_en");
   await ansicht("lauf");
   soll(/pollen types/.test(await text("lauf")), "Methodentext en");
+  soll(!/Baumpollen/.test(await page.textContent("#lauf-methoden")), "Methodentext en: deutscher Name der Baumpollen");
+  soll(/^Climate reconstruction/.test(await page.title()), "Titel en: " + (await page.title()));
+  await ansicht("rekonstruktion");
+  soll(!/Baumpollen/.test(await text("rekonstruktion")), "Rekonstruktion en: deutscher Name der Baumpollen");
   await ctx.close();
   return fehler;
 }

@@ -107,7 +107,7 @@
     });
     shapes.push({ type: "line", xref: "x", yref: "paper", x0: 1 / K, x1: 1 / K, y0: 0, y1: 1,
       line: { color: css("--muted"), width: 1, dash: "dot" } });
-    const ticktext = order.map((k) => (n1 ? "" : `<span style="color:${st.biome.farben[biom[k]]}">■</span> `) + esc(namen[k]));
+    const ticktext = order.map((k) => (n1 ? "" : `<span style="color:${st.biome.farben[biom[k]]}">■</span> `) + KR.taxon(namen[k]));
     const q99 = Math.max(0.25, ...daten.map((d) => Math.max(...d.gewichte.q97_5)));
     return [traces, layout({
       hovermode: "closest", shapes, showlegend: !!KR.druck && n > 1, margin: { l: 10, r: 14, t: 30, b: 44 },

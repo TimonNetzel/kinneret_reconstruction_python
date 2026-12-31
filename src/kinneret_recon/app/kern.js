@@ -1,4 +1,4 @@
-// Kinneret-App, Kern: Zustand, Daten, Farben, Plotly-Helfer, Texte (docs/app_konzept.md). Die Ansichten liegen in
+// App Klimarekonstruktion, Kern: Zustand, Daten, Farben, Plotly-Helfer, Texte (docs/app_konzept.md). Die Ansichten liegen in
 // eigenen Dateien und melden sich mit KR.ansicht({key, init, zeige}) an; die Reihenfolge der Skripte ist die
 // Reihenfolge der Reiter. Laeuft offline, auch ueber file://.
 (function () {
@@ -428,7 +428,11 @@
 
   // Register der Ansichten
   const ansichten = [];
+  // Pollentyp als HTML: Gattungen und Arten kursiv, Familien und das Wort „type“ nicht
+  const taxon = (name) => (/(aceae|oideae)$/.test(name) ? esc(name) : esc(name).replace(/^(.*?)( type)?$/, "<i>$1</i>$2"));
+
   window.KR = {
+    taxon,
     D, K, Z, TX, $, t, tm, L, modell, MIT_TAXA, sicht, css, locale, fmt, fmtS, esc, merke, LAEUFE, FAKTOREN, ladeLauf, ladeStandort,
     ladeValidierung, farbe, alpha,
     dunkel, dichteSkala, TOUCH, PLOT_CONFIG, achse, layout, zeilen, titel, band, setzeTexte, setzeThema, setzeAnsicht,

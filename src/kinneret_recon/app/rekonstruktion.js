@@ -188,10 +188,10 @@
           showlegend: i === 0, hovertemplate: `${tx("rekonstruktion")} %{y:.2f}<extra></extra>` });
         traces.push({ x: r.alter, y: r.reihe, yaxis: ya, type: "scatter", mode: "lines+markers", line: { color: orange, width: 1.5 },
           marker: { color: orange, size: r.alter.length < 15 ? 8 : 4 }, name: tx("vergleichsreihe"), showlegend: i === 0,
-          hovertemplate: `${esc(r.name)} %{y:.2f}<extra></extra>` });
+          hovertemplate: `${r.aus_kern ? tx("ap_name") : esc(r.name)} %{y:.2f}<extra></extra>` });
         const kurz = KR.schmal($("rek-reihen"));
         const stand = tx(r.benutzt ? (kurz ? "reihe_benutzt_kurz" : "reihe_benutzt") : r.aus_kern ? "nur_daneben" : "reihe_daneben");
-        ann.push(titel(`(${"abcdef"[i]}) ${esc(r.name)} (${tx(r.groesse + "_kurz")}): ${stand}` + (kurz ? "" :
+        ann.push(titel(`(${"abcdef"[i]}) ${r.aus_kern ? tx("ap_name") : esc(r.name)} (${tx(r.groesse + "_kurz")}): ${stand}` + (kurz ? "" :
           ` · r = ${fmt(k.median, 2)} [${fmt(k.lo, 2)}; ${fmt(k.hi, 2)}]`.replace(/-/g, "−")), ya + " domain"));
         lay["yaxis" + (i ? i + 1 : "")] = achse({ domain: dom[i], title: { text: "" } });
       });
@@ -221,7 +221,7 @@
         lay["xaxis" + s] = achse({ domain: [(spalte + (spalte ? 0.07 : 0)) / sp, (spalte + 1) / sp], anchor: ya, matches: k ? "x" : undefined, nticks: 4,
           showticklabels: k + sp >= n, title: { text: k + sp >= n && spalte === Math.floor(sp / 2) ? tx(ax === "alter" ? "alter_achse" : "tiefe_achse") : "" } });
         lay["yaxis" + s] = achse({ domain: ze[Math.floor(k / sp)], anchor: xa, range: [0, max], nticks: 4, showticklabels: !spalte });
-        ann.push(titel(k < n - 1 ? `<i>${esc(g.labels[k])}</i>` : tx("abdeckung"), ya + " domain", xa + " domain"));
+        ann.push(titel(k < n - 1 ? KR.taxon(g.labels[k]) : tx("abdeckung"), ya + " domain", xa + " domain"));
       }
       ann.forEach((a) => { a.font.size = 11; });
       return [traces, layout(Object.assign({ hovermode: "closest", annotations: ann }, lay))];

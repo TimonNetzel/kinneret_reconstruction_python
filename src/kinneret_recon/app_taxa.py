@@ -192,7 +192,7 @@ def methodentext(cfg, setup, post, sprache: str) -> str:
                   f"{zahl(setup.temp_sd, 2)}$ °C and {P} ${zahl(setup.pann_mean)} \\pm {zahl(setup.pann_sd)}$ mm. It sets the level of the curve. ")
     else:
         anker = w("Das heutige Klima geht nicht ein (kein Klimaanker). ", "The present-day climate does not enter (no climate anchor). ")
-    liste = lambda rs: ", ".join(f"{r.ref.name} (${r.ref.groesse}$, {len(r.alter)} " + w("Stützstellen", "nodes") + ")" for r in rs)
+    liste = lambda rs: ", ".join(f"{r.ref.name if r.ref.datei else w('Baumpollen', 'arboreal pollen')} (${r.ref.groesse}$, {len(r.alter)} " + w("Stützstellen", "nodes") + ")" for r in rs)
     if setup.reihen:
         reihen = w(f"In die Rechnung gehen als Vergleichsreihen mit autokorrelierten Abweichungen ein: {liste(setup.reihen)}. Eine Ähnlichkeit mit "
                    "ihnen ist deshalb keine unabhängige Bestätigung. ",
