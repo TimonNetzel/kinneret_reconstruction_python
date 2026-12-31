@@ -4,7 +4,7 @@
 // Schriften angepasst und die Datei geschrieben. Laeuft offline, ohne weitere Bibliotheken.
 (function (KR) {
   "use strict";
-  const { $, D, Z, t, L, LAEUFE, merke, umschalter, aktuellerStandort, fmt, F, FT } = KR;
+  const { $, D, Z, t, tm, L, LAEUFE, merke, umschalter, aktuellerStandort, fmt, F, FT } = KR;
   const tx = (k) => F(t(k));
 
   const PT_JE_CM = 72 / 2.54; // Diagramme werden in pt gebaut (1 Einheit = 1 pt)
@@ -172,7 +172,7 @@
     };
     const zeilen = [];
     if (e.kopf) {
-      zeilen.push(`# ${FT(t("app_titel"))} (${aktuellerStandort()}): ${FT(t(f.titel))}, ${FT(t(tab.titel))}; ` +
+      zeilen.push(`# ${FT(t("app_titel"))} (${aktuellerStandort()}): ${FT(tm(f.titel))}, ${FT(tm(tab.titel))}; ` +
         `exportiert ${new Date().toISOString().slice(0, 10)}`);
       (f.laeufe || []).forEach((id) => {
         const d = D["lauf/" + id], l = LAEUFE.get(id);
@@ -222,7 +222,7 @@
       k.type = "button";
       k.className = "knopf";
       k.dataset.csv = tab.name;
-      k.innerHTML = tx(tab.titel);
+      k.innerHTML = F(tm(tab.titel));
       k.onclick = () => speichere(new Blob([csvText(tab, f, einstellung())], { type: "text/csv;charset=utf-8" }),
         `${aktuellerStandort()}_${f.name}_${tab.name}.csv`);
       csv.appendChild(k);
@@ -268,7 +268,7 @@
     figur = div && fs.includes(div) ? div : fs[0];
     hoehe = null;
     const sel = $("export-figur");
-    sel.innerHTML = fs.map((d, i) => `<option value="${i}"${d === figur ? " selected" : ""}>${KR.esc(FT(t(d._krFigur.titel)))}</option>`).join("");
+    sel.innerHTML = fs.map((d, i) => `<option value="${i}"${d === figur ? " selected" : ""}>${KR.esc(FT(tm(d._krFigur.titel)))}</option>`).join("");
     sel.onchange = () => { figur = fs[+sel.value]; hoehe = null; zeigeWerte(); };
     $("export-fehler").textContent = "";
     const dlg = $("export");

@@ -2,9 +2,9 @@
 // Einstellungen im Vergleich zum Basislauf und Konvergenzdiagnostik (eingeklappt).
 (function (KR) {
   "use strict";
-  const { $, D, K, Z, t, L, css, fmt, esc, merke, LAEUFE, FAKTOREN, ladeLauf, alpha, PLOT_CONFIG, achse, layout, titel,
+  const { $, D, K, Z, tm, L, css, fmt, esc, merke, LAEUFE, FAKTOREN, ladeLauf, alpha, PLOT_CONFIG, achse, layout, titel,
     laufOptionen, stufeLabel, formel, F, FT } = KR;
-  const tx = (k) => F(t(k)); // uebersetzter Text als HTML (Formeln gesetzt)
+  const tx = (k) => F(tm(k)); // uebersetzter Text als HTML (Formeln gesetzt)
 
   let token = 0;
   const KETTEN_FARBEN = ["#4477AA", "#EE6677", "#228833", "#CCBB44", "#66CCEE", "#AA3377", "#BBBBBB", "#000000"];
@@ -16,12 +16,15 @@
     if (fest[p]) return fest[p];
     let m = /^([TP])_(.+)$/.exec(p);
     if (m) return `$${m[1]}_\\mathrm{${m[2]}}$`;
+    m = /^(rho|phi|tau)\[(.+)\]$/.exec(p); // Vergleichsreihen im Taxon-Modell
+    if (m) return `$\\${m[1]}$[${m[2]}]`;
     m = /^w\[(.+)\]$/.exec(p);
     return m ? `$w$[${m[1]}]` : p;
   }
 
   async function zeige() {
     const my = ++token;
+    KR.setzeTexte();
     laufOptionen($("lauf-lauf"), Z.lauf);
     const l = LAEUFE.get(Z.lauf);
     let d, b = null;
@@ -82,16 +85,18 @@
     KR.plot(div, () => baueKalibrierung(d, div), {
       name: `${lauf}_kalibrierung`, titel: "kalibrierung", laeufe: [lauf], hoehe: (b) => (b < 12 ? 13 : 5.5),
       csv: () => [{ name: "kalibrierung", titel: "kalibrierung", spalten: ["groesse", "wert", "dichte_posterior", "dichte_prior"],
-        zeilen: ["R2", "T0", "P0"].flatMap((g) => d.kalibrierung[g].kurve.x.map((x, i) =>
-          [g, x, d.kalibrierung[g].kurve.posterior[i], d.kalibrierung[g].kurve.prior[i]])),
-        kopf: ["R2", "T0", "P0"].map((g) => `${g}: ` + JSON.stringify(Object.fromEntries(Object.entries(d.kalibrierung[g])
+        zeilen: Object.keys(d.kalibrierung).flatMap((g) => d.kalibrierung[g].kurve.x.map((x, i) =>
+          [g, x, d.kalibrierung[g].kurve.posterior[i], (d.kalibrierung[g].kurve.prior || [])[i] ?? ""])),
+        kopf: Object.keys(d.kalibrierung).map((g) => `${g}: ` + JSON.stringify(Object.fromEntries(Object.entries(d.kalibrierung[g])
           .filter(([key]) => key !== "kurve")))) }],
     });
   }
 
   function baueKalibrierung(d, div) {
     const k = d.kalibrierung;
-    const teile = [["R2", F("$R^2$"), 2], ["T0", F("$T_0$") + " [°C]", 2], ["P0", F("$P_0$") + " [mm]", 0]];
+    // Biom-Modell: R2, T0, P0; Taxon-Modell: T0, P0 und der erklaerte Anteil je benutzter Vergleichsreihe
+    const teile = Object.keys(k).map((g) => [g, F(parName(g)) + ({ T0: " [°C]", P0: " [mm]" }[g] || ""), g === "P0" ? 0 : 2]);
+    const N = teile.length;
     const traces = [], lay = {}, ann = [];
     const breit = !KR.schmal(div);
     teile.forEach(([key, label, nd], i) => {
@@ -99,10 +104,10 @@
       traces.push({ x: kv.x, y: kv.posterior, xaxis: sx, yaxis: sy, type: "scatter", mode: "lines", fill: "tozeroy",
         line: { color: css("--fg"), width: 1.5 }, fillcolor: alpha("#888888", 0.3), name: tx("tf_posterior"),
         hovertemplate: `${tx("tf_posterior")} %{x}: %{y:.2f}<extra></extra>` });
-      traces.push({ x: kv.x, y: kv.prior, xaxis: sx, yaxis: sy, type: "scatter", mode: "lines",
+      if (kv.prior) traces.push({ x: kv.x, y: kv.prior, xaxis: sx, yaxis: sy, type: "scatter", mode: "lines",
         line: { color: "#E69F00", width: 2 }, name: tx("tf_prior"), hovertemplate: `${tx("tf_prior")} %{x}: %{y:.2f}<extra></extra>` });
-      const dom = breit ? [i / 3 + (i ? 0.03 : 0), (i + 1) / 3 - (i < 2 ? 0.03 : 0)] : null;
-      const rows = KR.zeilen([1, 1, 1], 0.14);
+      const dom = breit ? [i / N + (i ? 0.03 : 0), (i + 1) / N - (i < N - 1 ? 0.03 : 0)] : null;
+      const rows = KR.zeilen(Array(N).fill(1), 0.14);
       lay["xaxis" + (i ? i + 1 : "")] = achse({ domain: breit ? dom : [0, 1], anchor: sy, title: { text: breit ? label : "" } });
       lay["yaxis" + (i ? i + 1 : "")] = achse({ domain: breit ? [0, 0.85] : rows[i], anchor: sx, range: [0, 1.05],
         showticklabels: false });
@@ -118,6 +123,7 @@
   function wertText(v) {
     if (v === null || v === undefined) return "–";
     if (Array.isArray(v)) return v.length ? "[" + v.map(wertText).join(", ") + "]" : "[ ]";
+    if (typeof v === "object") return Object.entries(v).filter(([, w]) => w !== "" && w !== false).map(([k, w]) => `${k} = ${wertText(w)}`).join(", ");
     if (typeof v === "number") return Number.isInteger(v) ? String(v) : String(+v.toPrecision(10));
     return String(v);
   }

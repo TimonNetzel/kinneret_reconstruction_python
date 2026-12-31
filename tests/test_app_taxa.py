@@ -1,0 +1,130 @@
+"""App-Daten des Taxon-Modells: Kennzeichen, Zusammenfassung eines kurzen Laufs, Trennung von oeffentlicher und privater App.
+
+Die echten Laeufe sind Ergebnisse und liegen im privaten Daten-Repo; dort prueft tests/test_app_daten.py ihre Zahlen. Hier
+genuegen kurze Ketten mit den oeffentlichen Kinneret-Daten."""
+
+import csv
+import dataclasses
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from kinneret_recon import app_taxa
+from kinneret_recon.app_bauen import baue_eine_datei, baue_ordner, lade_daten
+from kinneret_recon.config import Config
+from kinneret_recon.pipeline import execute, write_toml
+
+ROOT = Path(__file__).resolve().parents[1]
+OEFFENTLICH = json.loads((ROOT / "reference/app/katalog.json").read_text(encoding="utf-8"))
+
+
+def _config(lauf: str) -> Config:
+    """Kurzer Lauf mit denselben Schaltern wie die Konfigurationen im Daten-Repo."""
+    anker, soreq, medstack = app_taxa.LAEUFE[lauf][0]
+    cfg = Config.from_toml(ROOT / "configs/taxa_multiproxy_kinneret.toml")
+    mit = {"Soreq": soreq, "Medstack": medstack, "Baumpollen": False}
+    s = dataclasses.replace(cfg.sampler, sample_length=12_000, burn_in=4_000, thin=20, n_chains=2,
+                            referenzen=tuple(dataclasses.replace(r, nur_vergleich=not mit[r.name]) for r in cfg.sampler.referenzen))
+    if not anker:
+        s = dataclasses.replace(s, **(dict(recent_temp_sd=1e4, recent_pann_mean=1e7, recent_pann_sd=1e7) if soreq else dict(use_calibration=False)))
+    return dataclasses.replace(cfg, sampler=s, plots=False, report=False)
+
+
+@pytest.fixture(scope="module")
+def privat(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("taxa")
+    (tmp / "configs").mkdir()
+    for lauf in app_taxa.LAEUFE:
+        cfg = dataclasses.replace(_config(lauf), output_dir=str(tmp / f"results/beitraege_kinneret_{lauf}"))
+        write_toml(cfg, tmp / f"configs/kinneret_{lauf}.toml")
+        execute(cfg, ROOT, log=lambda *a: None)
+    app_taxa.schreibe_privat("kinneret", tmp / "results", ROOT, tmp / "app", tmp / "configs", str(tmp / "configs/kinneret_alles.toml"), log=lambda *a: None)
+    return tmp
+
+
+def test_kennzeichen():
+    k = lambda p, a, h: app_taxa.kennzeichen(dict(pollen=p, anker=a, alles=h, isotope=True, ohne_soreq=True, ohne_medstack=True))
+    assert [k(1, 0, 0), k(0, 1, 1), k(0, 0, 1), k(0, 0, 0)] == ["pollen", "anker", "reihen", "nicht"]
+
+
+def test_aenderung():
+    alter = np.arange(0, 9001, 50.0)
+    x = np.where(alter < 2000, 1.0, 3.0) + np.linspace(-0.1, 0.1, 201)[:, None] * (alter >= 4000)
+    a = app_taxa.aenderungen(x, alter)
+    assert a["2-4"] == dict(median=2.0, lo=2.0, hi=2.0, gesichert=True)
+    assert a["6.5-9"] == dict(median=2.0, lo=1.905, hi=2.095, gesichert=True)
+    assert not app_taxa.aenderungen(np.linspace(-1, 1, 201)[:, None] * (alter >= 2000), alter)["4-6.5"]["gesichert"]
+
+
+def test_zusammenfassung(privat):
+    d = json.loads((privat / "app/laeufe/taxa_kinneret.json").read_text(encoding="utf-8"))
+    assert d["modell"] == "taxa" and d["temperatur"] == "T_ANN" and d["gruppen"]["labels"][3] == "Q. calliprinos"
+    rows = list(csv.DictReader(open(privat / "results/beitraege_kinneret_alles/rekonstruktion_alter.csv", encoding="utf-8")))
+    rk = d["rekonstruktion"]["alter"]
+    for g, spalte, tol in (("T", "T_ANN", 6e-4), ("P", "P_ANN", 0.06)):
+        for q, name in (("q2_5", "q2.5"), ("q50", "q50"), ("q97_5", "q97.5"), ("mittel", "mean")):
+            np.testing.assert_allclose(rk["mean"][g][q], [float(r[f"{spalte}_{name}"]) for r in rows], atol=tol)
+        assert np.shape(rk["mean"]["dichte"][g]) == (len(rows), len(d["rekonstruktion"]["raster"][g]))
+    assert "mixture" not in rk  # gehoert zum Biom-Modell
+    for k, name in enumerate(d["gruppen"]["namen"]):
+        np.testing.assert_allclose(d["biome"]["alter"]["q50"][k], [float(r[f"anteil_{name}_median"]) for r in rows], atol=1e-4)
+    assert d["ap"]["kalibrierung_alter"] is None and list(d["kalibrierung"]) == ["T0", "P0", "rho[Soreq]", "rho[Medstack]"]
+    assert [(r["name"], r["benutzt"], r["aus_kern"]) for r in d["reihen"]] == [("Soreq", True, False), ("Medstack", True, False), ("Baumpollen", False, True)]
+    tf = d["transferfunktionen"]
+    assert np.shape(tf["dichte_posterior"]) == np.shape(tf["dichte_prior"]) == (9, len(tf["raster"]["P"]), len(tf["raster"]["T"]))
+    # Klimawerte liegen im Raster (die Achsen des Biom-Modells reichen nicht)
+    assert max(tf["P"]["posterior"]["q97_5"]) <= tf["raster"]["P"][-1] and max(tf["T"]["posterior"]["q97_5"]) <= tf["raster"]["T"][-1]
+    # ohne wirksamen Anker kein Prior; der Text sagt, was eingeht
+    for lauf in ("pollen", "isotope"):
+        o = json.loads((privat / f"app/laeufe/taxa_kinneret_{lauf}.json").read_text(encoding="utf-8"))
+        assert o["kalibrierung"]["T0"]["prior"] is None and o["kalibrierung"]["T0"]["kurve"]["prior"] is None
+        assert "kein Klimaanker" in o["methoden"]["de"] and "no climate anchor" in o["methoden"]["en"]
+    assert d["methoden"]["de"].startswith("Methodenentwurf.") and "keine unabhängige Bestätigung" in d["methoden"]["de"]
+
+
+def test_falscher_lauf_faellt_auf(privat, tmp_path):
+    shutil.copytree(privat / "results", tmp_path / "results")
+    shutil.rmtree(tmp_path / "results/beitraege_kinneret_pollen")
+    shutil.copytree(privat / "results/beitraege_kinneret_anker", tmp_path / "results/beitraege_kinneret_pollen")
+    with pytest.raises(ValueError, match="passen nicht"):
+        app_taxa.schreibe_privat("kinneret", tmp_path / "results", ROOT, tmp_path / "app", privat / "configs",
+                                 str(privat / "configs/kinneret_alles.toml"), log=lambda *a: None)
+
+
+def test_katalog_mit_privaten_laeufen(privat):
+    k, _, laeufe = lade_daten(ROOT, privat / "app")
+    assert [l["id"] for l in k["laeufe"][:6]] == [app_taxa.lauf_id("kinneret", n) for n in app_taxa.LAEUFE]
+    assert k["laeufe"][6:] == OEFFENTLICH["laeufe"]  # das Biom-Modell bleibt unveraendert
+    assert k["standard_lauf"] == "taxa_kinneret" and k["standorte"][0]["standard_lauf_biom"] == "standard_v3"
+    assert set(laeufe) == {l["id"] for l in k["laeufe"] if l["app_json"]}
+
+
+def test_oeffentliche_app_ohne_private_laeufe(tmp_path, monkeypatch):
+    """Ohne --privat ist nichts aus dem privaten Ordner in der App, auch wenn er daneben liegt."""
+    root = tmp_path / "repo"
+    root.mkdir()
+    for n in ("reference", "data", "docs"):
+        (root / n).symlink_to(ROOT / n)
+    geheim = root / app_taxa.PRIVAT_DIR
+    geheim.mkdir(parents=True)
+    (geheim / "index.json").write_text('{"laeufe": "GEHEIM"}')
+    html = baue_eine_datei(tmp_path / "app.html", root).read_text(encoding="utf-8")
+    ordner = baue_ordner(tmp_path / "app", root).parent
+    texte = [html, *(p.read_text(encoding="utf-8") for p in ordner.rglob("*.js"))]
+    for t in texte:
+        assert "GEHEIM" not in t and '"modell":"taxa"' not in t and '"privat":true' not in t and "Birkat" not in t
+    assert not re.search(r'id="kr-lauf-taxa', html) and not list(ordner.glob("daten/laeufe/taxa*"))
+    assert lade_daten(root)[0] == OEFFENTLICH
+
+
+def test_im_browser(privat, tmp_path):
+    if shutil.which("node") is None or subprocess.run(["node", "-e", "require('playwright')"], capture_output=True).returncode:
+        pytest.skip("node oder Playwright fehlt")
+    datei = baue_eine_datei(tmp_path / "app.html", ROOT, privat / "app")
+    r = subprocess.run(["node", str(ROOT / "tools/app_taxa_pruefen.js"), str(datei)], capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stdout + r.stderr

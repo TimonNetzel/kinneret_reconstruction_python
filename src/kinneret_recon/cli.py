@@ -296,14 +296,24 @@ def cmd_ketten(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_app_taxa(a: argparse.Namespace) -> int:
+    from .app_taxa import schreibe_privat
+
+    schreibe_privat(a.standort, Path(a.results), Path.cwd(), Path(a.output), Path(a.configs))
+    return 0
+
+
 def cmd_app(a: argparse.Namespace) -> int:
     from .app_bauen import baue_eine_datei, baue_ordner, serve
 
+    privat = Path(a.privat) if a.privat else None
+    if privat:
+        print(f"Mit den privaten Laeufen aus {privat}: diese App nicht hochladen und nicht weitergeben")
     if a.eine_datei:
-        p = baue_eine_datei(Path(a.eine_datei))
+        p = baue_eine_datei(Path(a.eine_datei), privat=privat)
         print(f"App als eine Datei: {p} ({p.stat().st_size / 1e6:.1f} MB); aufs Handy kopieren und im Browser oeffnen")
     if not a.eine_datei or a.serve:
-        index = baue_ordner(Path(a.output))
+        index = baue_ordner(Path(a.output), privat=privat)
         print(f"App gebaut: {index} (per Doppelklick oeffnen, laeuft offline)")
         if a.serve:
             serve(Path(a.output), a.port)
@@ -549,12 +559,21 @@ def main(argv=None) -> int:
     ks.add_argument("--results", default="results")
     ks.set_defaults(func=cmd_ketten)
 
+    x = sub.add_parser("app-taxa", help="App-Daten des Taxon-Modells (sechs Laeufe je Standort) in einen privaten Ordner schreiben")
+    x.add_argument("--standort", default="kinneret")
+    x.add_argument("--results", default="results", help="Ordner mit beitraege_<Standort>_<Lauf>/")
+    x.add_argument("--configs", default="_local_data/beitraege", help="Ordner der Konfigurationen")
+    x.add_argument("-o", "--output", default="_local_data/app", help="Ziel; Ergebnisse, nicht ins oeffentliche Repo")
+    x.set_defaults(func=cmd_app_taxa)
+
     w = sub.add_parser("app", help="App bauen (offline-faehig): Ordner mit index.html oder eine einzige HTML-Datei")
     w.add_argument("-o", "--output", default="results/app", help="Zielordner")
     w.add_argument("--eine-datei", dest="eine_datei", nargs="?", const="results/kinneret-app.html", metavar="DATEI",
                    help="eine einzige HTML-Datei (fuers Handy), Standard results/kinneret-app.html")
     w.add_argument("--serve", action="store_true", help="Ordner bauen und ueber einen lokalen Server bereitstellen")
     w.add_argument("--port", type=int, default=8000)
+    w.add_argument("--privat", nargs="?", const="_local_data/app", metavar="ORDNER",
+                   help="Laeufe des Taxon-Modells aus einem privaten Ordner aufnehmen, Standard _local_data/app")
     w.set_defaults(func=cmd_app)
 
     t = sub.add_parser("thesis-import", help="EMPD2 und Monticchio aus gesperrten Quellen importieren "

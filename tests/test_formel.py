@@ -16,6 +16,7 @@ FAELLE = [
     r"Prior $N_\mathrm{t}(\mu(\psi), \sigma(\psi))$ auf 95 % & mehr",
     r"Split-$\hat{R}$, $R^2$, $y_k \sim \mathrm{Gamma}(0{,}5)$",
     r"$\log\alpha \sim N(\log 1, 1^2)$; Dir($\alpha, \ldots, \alpha$), $\kappa = 4K^2$",
+    r"$\rho$[Soreq], $\phi$, $\tau$",
     "ohne Formel <b> & 8 000",
 ]
 

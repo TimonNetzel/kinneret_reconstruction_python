@@ -131,4 +131,4 @@ mit 2-Grad-Blöcken etwas größer. Die Korrelation liegt bei $T$ zwischen −0,
   feuchter war, entscheidet der zweite Kern nicht.
 - Medstack: Eisvolumen und Sapropel-Effekt abziehen oder das Fenster auf die Zeit nach 6 ka begrenzen.
 - Altersunsicherheit der Reihen im Modell (bisher nur über Verschiebungen geprüft); sie entscheidet hier mit.
-- Die App zeigt Läufe des Taxon-Modells noch nicht an.
+- Die App zeigt Läufe des Taxon-Modells nur mit den privaten App-Daten (`kinneret-recon app --privat`, [App-Konzept](app_konzept.md), Abschnitt 14).

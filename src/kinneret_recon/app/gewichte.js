@@ -1,9 +1,9 @@
 // Ansicht Taxa-Gewichte: Posterior je Taxon (Median, 50 %, 95 %) eines Laufs und im Vergleich, mit Prior.
 (function (KR) {
   "use strict";
-  const { $, Z, t, L, css, fmt, esc, merke, LAEUFE, ladeLauf, ladeStandort, farbe, alpha, PLOT_CONFIG, achse, layout,
+  const { $, Z, tm, L, sicht, css, fmt, esc, merke, LAEUFE, ladeLauf, ladeStandort, farbe, alpha, PLOT_CONFIG, achse, layout,
     titel, umschalter, laufOptionen, vergleichsAuswahl, F, FT } = KR;
-  const tx = (k) => F(t(k)); // uebersetzter Text als HTML (Formeln gesetzt)
+  const tx = (k) => F(tm(k)); // uebersetzter Text als HTML (Formeln gesetzt)
 
   let token = 0;
 
@@ -15,9 +15,10 @@
 
   async function zeige() {
     const my = ++token;
+    KR.setzeTexte();
     laufOptionen($("gew-lauf"), Z.lauf);
     const ids = vergleichsAuswahl($("gew-vergleich"), zeige);
-    const sort = Z.gewSort || "median";
+    const sort = (KR.modell(Z.lauf) === "taxa" && Z.gewSort === "biom" ? null : Z.gewSort) || "median";
     umschalter("gew-sort", sort, (w) => { Z.gewSort = w; merke(); zeige(); });
     $("gew-log").checked = !!Z.gewLog;
     let daten, st;
@@ -31,12 +32,12 @@
     $("gew-info").innerHTML = ids.map((id, k) =>
       `<div><span class="farbe" style="background:${farbe(id)}"></span> ${F(L(LAEUFE.get(id).titel))}: ` +
       `${alphaText(daten[k])}</div>`).join(""); // alphaText liefert HTML
-    zeichne(ids, daten, st, sort);
+    zeichne(ids, daten, sicht(daten[0], st), sort);
   }
 
   function zeichne(ids, daten, st, sort) {
     const div = $("gew-plot"), K = st.taxa.namen.length, n = ids.length, log = !!Z.gewLog;
-    div.style.height = Math.max(520, K * (16 + 6 * n) + 110) + "px";
+    div.style.height = Math.max(K > 20 ? 520 : 340, K * (16 + 6 * n) + 110) + "px";
     KR.plot(div, () => baue(ids, daten, st, sort, log), {
       name: `${ids[0]}_gewichte`, titel: "ansicht_gewichte", laeufe: ids,
       hoehe: (b) => Math.min(23, Math.round(K * (0.36 + 0.1 * (n - 1)) + 2.5 + (n > 1 ? 0.4 * Math.ceil(n / 2) : 0))),
@@ -64,7 +65,7 @@
         g.prior.q25, g.prior.q50, g.prior.q75]));
     });
     return { name: "gewichte", titel: "ansicht_gewichte", zeilen,
-      spalten: ["lauf", "taxon", "biom", ...qs, "prior_q25", "prior_q50", "prior_q75"],
+      spalten: ["lauf", "taxon", daten[0].modell === "taxa" ? "kurzname" : "biom", ...qs, "prior_q25", "prior_q50", "prior_q75"],
       kopf: ids.map((id, r) => `alpha ${id}: ` + JSON.stringify(daten[r].gewichte.alpha)) };
   }
 
@@ -73,7 +74,7 @@
     const g0 = daten[0].gewichte;
     const order = reihenfolge(g0, st, sort);
     const pos = new Map(order.map((k, i) => [k, i]));
-    const n = ids.length, breite = 0.75;
+    const n = ids.length, breite = 0.75, n1 = daten[0].modell === "taxa"; // je Pollentyp eine Gruppe: keine Farbe noetig
     const traces = [], shapes = [];
     const klein = 1e-5;
     const xw = (v) => (log ? Math.max(v, klein) : v);
@@ -106,7 +107,7 @@
     });
     shapes.push({ type: "line", xref: "x", yref: "paper", x0: 1 / K, x1: 1 / K, y0: 0, y1: 1,
       line: { color: css("--muted"), width: 1, dash: "dot" } });
-    const ticktext = order.map((k) => `<span style="color:${st.biome.farben[biom[k]]}">■</span> ${esc(namen[k])}`);
+    const ticktext = order.map((k) => (n1 ? "" : `<span style="color:${st.biome.farben[biom[k]]}">■</span> `) + esc(namen[k]));
     const q99 = Math.max(0.25, ...daten.map((d) => Math.max(...d.gewichte.q97_5)));
     return [traces, layout({
       hovermode: "closest", shapes, showlegend: !!KR.druck && n > 1, margin: { l: 10, r: 14, t: 30, b: 44 },

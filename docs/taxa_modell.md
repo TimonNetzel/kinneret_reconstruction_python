@@ -81,4 +81,4 @@ von *Chenopodium glaucum* aus dem alten Lauf (0,32): Mit ihr wären die Abschnit
 
 - Bessere Transferfunktion für *Q. ithaburensis*, denn sie bestimmt das Niveau vor 2 ka mit.
 - Unabhängige Proxys (Soreq für $P$, Medstack für $T$): gebaut, siehe [multiproxy.md](multiproxy.md).
-- Die App zeigt Läufe des Taxon-Modells noch nicht an.
+- Die App zeigt Läufe des Taxon-Modells nur mit den privaten App-Daten (`kinneret-recon app --privat`, [App-Konzept](app_konzept.md), Abschnitt 14).

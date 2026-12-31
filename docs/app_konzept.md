@@ -433,3 +433,36 @@ ein Klick, sondern die Auswahl „Detail“ in der Seitenleiste (je Alter bzw. T
 Achsen noch Kurven, zeigt Werte und öffnet kein Detail), Maus (Ziehen zoomt, Klick öffnet kein Detail), Detail über
 die Auswahl.
 
+## 14. Taxon-Modell und „Woher kommt die Kurve?“ (31.12.2026)
+
+Die App zeigt neben dem Biom-Modell (27 Läufe, Gruppe „Paper“) die Läufe des Taxon-Modells am Kinneret. Alle Ergebnisse sind Methodenentwürfe.
+
+**Trennung.** Zusammenfassungen des Taxon-Modells sind Ergebnisse und bleiben im privaten Daten-Repo (`_local_data/app/`: `index.json` und je Lauf
+`laeufe/<id>.json`). Dieses Repo enthält nur den Code (`app_taxa.py`). `kinneret-recon app-taxa` schreibt den Ordner aus fertigen Läufen,
+`kinneret-recon app --privat` liest ihn; ohne `--privat` wird er nie gelesen (Test mit einer Markierung im Ordner). Die private App trägt oben „privat“.
+
+**Daten.** Aufbau wie `app.json`, dazu `modell`, `temperatur` (`T_ANN`), `gruppen` (Pollentypen), `reihen` (Soreq, Medstack, Baumpollen: standardisierter
+Verlauf, Korrelation, $\rho$, $\phi$ und ob die Reihe in die Rechnung eingeht), `abdeckung` (Anteil der benutzten Typen an der Pollensumme) und `aenderung`.
+Das Raster der Klimawerte reicht bis 2.200 mm und 30 °C, die Achse von $T_0$ bis 30 °C. Ohne wirksamen Klimaanker steht kein Prior für $T_0$ und $P_0$.
+`app-taxa` prüft, ob Ergebnisse und Konfiguration zusammenpassen und die Schalter des Laufs stimmen.
+
+**Ansichten.** Texte, Spalten und CSV-Köpfe richten sich nach dem Modell des gewählten Laufs („Pollentypen“, $T_\mathrm{ANN}$). Neun Typen stehen in
+eigenen Feldern statt in neun Farben. Läufe beider Modelle erscheinen nie in einem Diagramm: Sie rekonstruieren verschiedene Temperaturgrößen. Die Ansicht
+Sensitivität bleibt beim Biom-Modell.
+
+**Woher kommt die Kurve?** Schalter für Klimaanker, Soreq und Medstack. Sechs der acht Stellungen sind gerechnet; bei den beiden anderen (nur Soreq, nur
+Medstack, jeweils ohne Anker) sagt die App das und bietet die nächsten gerechneten an. Je Zeitfenster (2–4, 4–6,5, 6,5–9 ka) und Größe steht ein
+Kennzeichen für die Änderung gegen 0–2 ka. Gesichert heißt: Der 95-%-Bereich schließt 0 aus. Es gilt der erste Lauf, in dem das zutrifft:
+
+| Lauf | Kennzeichen |
+|---|---|
+| nur Pollen | aus den Pollen |
+| Pollen und Klimaanker | erst mit Anker |
+| Hauptlauf | erst mit den Isotopenreihen |
+| keiner davon | nicht gesichert |
+
+Das Kennzeichen gehört zur Änderung im Hauptlauf und wechselt nicht mit den Schaltern.
+
+**Geprüft.** `tests/test_app_taxa.py` (kurze Ketten mit öffentlichen Daten) und `tools/app_taxa_pruefen.js` (Browser, PC und Handy, hell und dunkel, alle acht
+Schalterstellungen); die Zahlen der echten Läufe gegen die abgelegten Tabellen im Daten-Repo (`tests/test_app_daten.py`). App-Daten des Biom-Modells: für
+alle 27 Konfigurationen mit kurzen Ketten vor und nach der Änderung bytegleich, `reference/` unverändert.

@@ -21,13 +21,13 @@ import socket
 from functools import partial
 from pathlib import Path
 
-from . import baseline
+from . import app_taxa, baseline
 from .app_daten import APP_DIR
 from .katalog import KATALOG_DIR
 
 QUELLE = Path(__file__).parent / "app"
 # Skripte in der Reihenfolge von index.html; die Reihenfolge der Ansichten ist die der Reiter
-SKRIPTE = ("vendor/plotly-cartesian.min.js", "i18n.js", "kern.js", "rekonstruktion.js", "sensitivitaet.js",
+SKRIPTE = ("vendor/plotly-cartesian.min.js", "i18n.js", "kern.js", "rekonstruktion.js", "herkunft.js", "sensitivitaet.js",
            "gewichte.js", "transferfunktionen.js", "lauf.js", "validierung.js", "export.js", "start.js")
 STATISCH = ("index.html", "style.css", "manifest.webmanifest", "icon.svg", "vendor/LICENSE-plotly.txt", *SKRIPTE)
 
@@ -38,8 +38,9 @@ def _js(name: str, d) -> str:
                                                                                          separators=(",", ":")) + ";\n"
 
 
-def lade_daten(root: Path) -> tuple[dict, dict[str, dict], dict[str, dict]]:
-    """Katalog-Index, Standortdaten und App-Daten aller Laeufe mit app.json."""
+def lade_daten(root: Path, privat: Path | None = None) -> tuple[dict, dict[str, dict], dict[str, dict]]:
+    """Katalog-Index, Standortdaten und App-Daten aller Laeufe mit app.json. privat: Ordner mit den Laeufen des
+    Taxon-Modells (app_taxa.py); ohne Angabe enthaelt die App nur, was im oeffentlichen Repo liegt."""
     katalog = json.loads((root / APP_DIR / "katalog.json").read_text(encoding="utf-8"))
     standorte = {s["key"]: json.loads((root / APP_DIR / s["daten"]).read_text(encoding="utf-8"))
                  for s in katalog["standorte"]}
@@ -49,6 +50,9 @@ def lade_daten(root: Path) -> tuple[dict, dict[str, dict], dict[str, dict]]:
             laeufe[l["id"]] = json.loads((root / l["app_json"]).read_text(encoding="utf-8"))
     if not laeufe:
         raise SystemExit(f"keine App-Daten in {root / KATALOG_DIR} (kinneret-recon batch oder app-daten)")
+    if privat is not None:
+        index, taxa = app_taxa.lade_privat(Path(privat))
+        katalog, laeufe = app_taxa.ergaenze_katalog(katalog, index), {**taxa, **laeufe}
     return katalog, standorte, laeufe
 
 
@@ -63,9 +67,9 @@ self.addEventListener("fetch", e => e.respondWith(caches.match(e.request).then(r
 """
 
 
-def baue_ordner(out: Path, root: Path | None = None) -> Path:
+def baue_ordner(out: Path, root: Path | None = None, privat: Path | None = None) -> Path:
     root = Path(root or Path.cwd())
-    katalog, standorte, laeufe = lade_daten(root)
+    katalog, standorte, laeufe = lade_daten(root, privat)
     if out.exists():
         shutil.rmtree(out)
     (out / "daten/laeufe").mkdir(parents=True)
@@ -87,10 +91,10 @@ def baue_ordner(out: Path, root: Path | None = None) -> Path:
     return out / "index.html"
 
 
-def baue_eine_datei(path: Path, root: Path | None = None) -> Path:
+def baue_eine_datei(path: Path, root: Path | None = None, privat: Path | None = None) -> Path:
     """Eine einzige HTML-Datei: Skripte, Stile und Daten eingebettet (Laufdaten gzip + base64)."""
     root = Path(root or Path.cwd())
-    katalog, standorte, laeufe = lade_daten(root)
+    katalog, standorte, laeufe = lade_daten(root, privat)
     html = (QUELLE / "index.html").read_text(encoding="utf-8")
     css = (QUELLE / "style.css").read_text(encoding="utf-8")
     teile = {

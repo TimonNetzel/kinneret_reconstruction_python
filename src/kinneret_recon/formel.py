@@ -13,7 +13,7 @@ from __future__ import annotations
 import html
 import re
 
-GRIECH = {"alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "kappa": "κ", "mu": "μ", "sigma": "σ", "psi": "ψ",
+GRIECH = {"alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "kappa": "κ", "mu": "μ", "rho": "ρ", "phi": "φ", "tau": "τ", "sigma": "σ", "psi": "ψ",
           "chi": "χ", "Sigma": "Σ", "Delta": "Δ", "Gamma": "Γ"}
 SYMBOL = {"ldots": "…", "dots": "…", "cdot": "·", "times": "×", "pm": "±", ",": "\u2009", ";": " ", "%": "%"}
 RELATION = {"sim": "∼", "le": "≤", "ge": "≥", "to": "→", "approx": "≈"}

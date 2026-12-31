@@ -3,10 +3,12 @@
   "use strict";
   const { $, D, K, Z, t, L, css, fmt, fmtS, esc, merke, LAEUFE, FAKTOREN, ladeLauf, ladeStandort, farbe, alpha,
     dichteSkala, PLOT_CONFIG, achse, layout, zeilen, titel, band, umschalter, laufOptionen, stufeLabel,
-    GRUPPEN_FOLGE, amStandort, standardLauf, aktuellerStandort, F, FT } = KR;
+    GRUPPEN_FOLGE, modell, standardLauf, aktuellerStandort, F, FT } = KR;
   const tx = (k) => F(t(k)); // uebersetzter Text als HTML (Formeln gesetzt)
 
 
+  // Die Reihen gehoeren zum Biom-Modell; Laeufe des Taxon-Modells (andere Temperaturgroesse) bleiben draussen
+  const amStandort = (l) => KR.amStandort(l) && modell(l.id) === "biom";
   let sensToken = 0;
 
   function serie(faktor) {
@@ -29,7 +31,7 @@
     const ids = new Set(s.map((l) => l.id));
     const wurzeln = s.filter((l) => !l.basis || !ids.has(l.basis));
     const n = (b) => s.filter((l) => stammtVon(l.id, b.id)).length;
-    const std = standardLauf(aktuellerStandort());
+    const std = standardLauf(aktuellerStandort(), "biom");
     wurzeln.sort((a, b) => (n(b) - n(a)) || ((b.id === std) - (a.id === std)) ||
       (stammtVon(std, b.id) - stammtVon(std, a.id)));
     return wurzeln.length ? wurzeln[0].id : s[0].id;
@@ -67,6 +69,7 @@
 
   async function zeigeSensitivitaet() {
     const token = ++sensToken;
+    $("sens-modell").hidden = !KR.MIT_TAXA;
     faktorOptionen();
     if (serie(Z.faktor).length < 2) { // Faktor ohne Reihe am Standort: erster vorhandener
       const o = $("sens-faktor").querySelector("option");
@@ -118,7 +121,7 @@
       liste.appendChild(lab);
     });
     const wsel = $("sens-weitere");
-    laufOptionen(wsel, null, (l) => !s.includes(l) && !Z.extra.includes(l.id));
+    laufOptionen(wsel, null, (l) => amStandort(l) && !s.includes(l) && !Z.extra.includes(l.id));
     const leer = document.createElement("option");
     leer.value = "";
     leer.textContent = FT(t("weitere_lauf"));

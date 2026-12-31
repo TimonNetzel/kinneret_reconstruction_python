@@ -22,8 +22,13 @@
   const FAKTOREN = new Map(K.faktoren.map((f) => [f.key, f]));
   // Standort-Register: Standort eines Laufs und sein Standardlauf (katalog.json, "standorte")
   const STANDORTE = new Map(K.standorte.map((s) => [s.key, s]));
-  const standardLauf = (key) => {
+  // Modell eines Laufs: "biom" (Paper, T_DJF) oder "taxa" (Klimawerte je Pollentyp, T_ANN; nur mit privaten Daten).
+  // Laeufe verschiedener Modelle werden nie im selben Diagramm verglichen, weil ihre Temperaturgroesse verschieden ist.
+  const modell = (id) => (LAEUFE.get(id) || {}).modell || "biom";
+  const MIT_TAXA = K.laeufe.some((l) => l.modell === "taxa");
+  const standardLauf = (key, m) => {
     const s = STANDORTE.get(key);
+    if (m === "biom" && s && s.standard_lauf_biom) return s.standard_lauf_biom;
     if (s && s.standard_lauf && LAEUFE.has(s.standard_lauf)) return s.standard_lauf;
     const l = K.laeufe.find((x) => x.standort === key && x.app_json);
     return l ? l.id : K.standard_lauf;
@@ -38,12 +43,23 @@
   const merke = () => SPEICHER.set("zustand", Z);
 
   const t = (k) => (TX[Z.sprache] && TX[Z.sprache][k]) || TX.de[k] || k;
+  // Text passend zum Modell des gewaehlten Laufs: beim Taxon-Modell "<k>_taxa", falls vorhanden, und dessen
+  // Temperaturgroesse (T_ANN statt T_DJF)
+  function tm(k) {
+    if (modell(Z.lauf) !== "taxa") return t(k);
+    const eigen = TX[Z.sprache][k + "_taxa"] || TX.de[k + "_taxa"] || t(k);
+    return eigen.replace(/DJF/g, LAEUFE.get(Z.lauf).temperatur.slice(2));
+  }
+  // Gruppen (Biome bzw. Pollentypen) und Taxa des Modells: beim Taxon-Modell ist jeder Pollentyp eine eigene Gruppe
+  const sicht = (d, st) => (d.modell !== "taxa" ? st :
+    { biome: d.gruppen, taxa: { namen: d.gruppen.namen, biom: d.gruppen.namen.map((_, i) => i) } });
   const L = (o) => (o ? o[Z.sprache] || o.de || "" : "");
   // Druckstil fuer den Abbildungsexport (export.js): solange gesetzt, liefern css(), layout(), achse() usw. die Werte
   // fuer eine Abbildung im Format der Zeitschrift (hell, Masse in pt, Schriftgroesse druck.schrift)
   let druck = null;
   const DRUCK_FARBEN = { "--bg": "#ffffff", "--bg2": "#ffffff", "--fg": "#000000", "--muted": "#555555",
-    "--line": "#999999", "--accent": "#1f5f8b", "--warn": "#a4410e", "--plot-grid": "#e3e3e3", "--base": "#000000" };
+    "--line": "#999999", "--accent": "#1f5f8b", "--warn": "#a4410e", "--plot-grid": "#e3e3e3", "--base": "#000000",
+    "--serie1": "#257de0", "--serie2": "#f47230" };
   function mitDruck(stil, fn) {
     const alt = druck;
     druck = stil;
@@ -199,9 +215,14 @@
 
   // // Texte, Thema, Reiter
 
+  // Ansichten, deren Texte sich nach dem Modell des gewaehlten Laufs richten
+  const JE_LAUF = "#ansicht-rekonstruktion, #ansicht-gewichte, #ansicht-transferfunktionen, #ansicht-lauf";
   function setzeTexte() {
     document.documentElement.lang = Z.sprache;
-    document.querySelectorAll("[data-t]").forEach((el) => { el.innerHTML = F(t(el.dataset.t)); });
+    document.querySelectorAll("[data-t]").forEach((el) => {
+      el.innerHTML = F((el.closest(JE_LAUF) ? tm : t)(el.dataset.t));
+    });
+    document.querySelectorAll("[data-modell]").forEach((el) => { el.hidden = el.dataset.modell !== modell(Z.lauf); });
     document.querySelectorAll("[data-t-title]").forEach((el) => { el.title = FT(t(el.dataset.tTitle)); });
     $("sprache").textContent = Z.sprache === "de" ? "EN" : "DE";
     PLOT_CONFIG.modeBarButtonsToAdd[0].title = FT(t("export_titel"));
@@ -237,20 +258,28 @@
   const GRUPPEN_FOLGE = Object.keys(K.gruppen);
   function laufOptionen(select, gewaehlt, filter) {
     select.innerHTML = "";
+    const option = (l) => {
+      const o = document.createElement("option");
+      o.value = l.id;
+      o.textContent = ([standardLauf(l.standort), standardLauf(l.standort, "biom")].includes(l.id) ? "★ " : "") + FT(L(l.titel));
+      o.selected = l.id === gewaehlt;
+      return o;
+    };
+    const taxa = K.laeufe.filter((l) => l.modell === "taxa" && l.app_json && amStandort(l) && (!filter || filter(l)));
+    if (taxa.length) { // Reihenfolge des Index: Hauptlauf zuerst
+      const grp = document.createElement("optgroup");
+      grp.label = FT(t("gruppe_taxa"));
+      grp.append(...taxa.map(option));
+      select.appendChild(grp);
+    }
     for (const rolle of ROLLEN_FOLGE) {
-      const ls = K.laeufe.filter((l) => l.rolle === rolle && l.app_json && amStandort(l) && (!filter || filter(l)));
+      const ls = K.laeufe.filter((l) => l.rolle === rolle && l.modell !== "taxa" && l.app_json && amStandort(l) && (!filter || filter(l)));
       if (!ls.length) continue;
       const grp = document.createElement("optgroup");
-      grp.label = FT(L(K.rollen[rolle]));
+      grp.label = (MIT_TAXA ? FT(t("gruppe_paper")) + " · " : "") + FT(L(K.rollen[rolle]));
       ls.sort((a, b) => (GRUPPEN_FOLGE.indexOf(gruppeVon(a)) - GRUPPEN_FOLGE.indexOf(gruppeVon(b))) ||
         FT(L(a.titel)).localeCompare(FT(L(b.titel)), locale()));
-      for (const l of ls) {
-        const o = document.createElement("option");
-        o.value = l.id;
-        o.textContent = (l.id === standardLauf(l.standort) ? "★ " : "") + FT(L(l.titel));
-        o.selected = l.id === gewaehlt;
-        grp.appendChild(o);
-      }
+      grp.append(...ls.map(option));
       select.appendChild(grp);
     }
   }
@@ -264,7 +293,7 @@
   // Formeln in Texten: LaTeX-Schreibweise zwischen $...$ (z. B. "$T_\mathrm{DJF}$ [°C]"), umgesetzt nach HTML
   // (kursive Variablen, echte Indizes; versteht auch Plotly), reinem Text (Unicode) oder LaTeX. Gleiche Regeln wie
   // kinneret_recon/formel.py.
-  const GRIECH = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", kappa: "κ", mu: "μ", sigma: "σ", psi: "ψ", chi: "χ",
+  const GRIECH = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", kappa: "κ", mu: "μ", rho: "ρ", phi: "φ", tau: "τ", sigma: "σ", psi: "ψ", chi: "χ",
     Sigma: "Σ", Delta: "Δ", Gamma: "Γ" };
   const SYMBOL = { ldots: "…", dots: "…", cdot: "·", times: "×", pm: "±", ",": " ", ";": " ", "%": "%" };
   const RELATION = { sim: "∼", le: "≤", ge: "≥", to: "→", approx: "≈" };
@@ -343,7 +372,7 @@
   const MAX_VERGLEICH = 6;
   function vergleichsAuswahl(container, beiAenderung) {
     Z.vergleich = Z.vergleich.filter((id) => id !== Z.lauf && LAEUFE.has(id) && LAEUFE.get(id).app_json &&
-      amStandort(LAEUFE.get(id)));
+      amStandort(LAEUFE.get(id)) && modell(id) === modell(Z.lauf));
     container.innerHTML = "";
     const chips = document.createElement("div");
     chips.className = "chips";
@@ -361,7 +390,7 @@
     container.appendChild(chips);
     if (Z.vergleich.length < MAX_VERGLEICH) {
       const sel = document.createElement("select");
-      laufOptionen(sel, null, (l) => l.id !== Z.lauf && !Z.vergleich.includes(l.id));
+      laufOptionen(sel, null, (l) => l.id !== Z.lauf && !Z.vergleich.includes(l.id) && modell(l.id) === modell(Z.lauf));
       const leer = document.createElement("option");
       leer.value = "";
       leer.textContent = FT(t("vergleich_hinzu"));
@@ -400,7 +429,7 @@
   // Register der Ansichten
   const ansichten = [];
   window.KR = {
-    D, K, Z, TX, $, t, L, css, locale, fmt, fmtS, esc, merke, LAEUFE, FAKTOREN, ladeLauf, ladeStandort,
+    D, K, Z, TX, $, t, tm, L, modell, MIT_TAXA, sicht, css, locale, fmt, fmtS, esc, merke, LAEUFE, FAKTOREN, ladeLauf, ladeStandort,
     ladeValidierung, farbe, alpha,
     dunkel, dichteSkala, TOUCH, PLOT_CONFIG, achse, layout, zeilen, titel, band, setzeTexte, setzeThema, setzeAnsicht,
     STANDORTE, standardLauf, amStandort, waehleStandort, aktuellerStandort, umschalter, laufOptionen, gruppeVon,

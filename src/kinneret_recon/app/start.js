@@ -47,6 +47,7 @@
       b.onclick = () => KR.oeffneExport(null);
       st.appendChild(b);
     });
+    $("privat").hidden = !K.privat;
     KR.exportInit();
     setzeThema();
     setzeTexte();

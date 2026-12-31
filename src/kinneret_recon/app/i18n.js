@@ -231,6 +231,73 @@ window.KR_TEXTE = {
       "Text bleibt Text. SVG: Vektorgrafik zum Nachbearbeiten. PNG: mit eingetragener Auflösung. " +
       "CSV: die Daten der Abbildung; Zeilen mit # beschreiben Lauf, Fingerabdruck und Code-Stand " +
       "(in Python: pandas.read_csv(datei, comment=\"#\")).",
+    privat: "privat",
+    privat_lang: " – nicht weitergeben",
+    gruppe_taxa: "Taxon-Modell (Methodenentwurf)",
+    gruppe_paper: "Paper (Biom-Modell)",
+    sens_nur_biom: "Diese Ansicht vergleicht nur Läufe des Biom-Modells aus dem Paper. Was Klimaanker und Isotopenreihen zum Taxon-Modell " +
+      "beitragen, zeigt „Woher kommt die Kurve?“.",
+    vergleichsreihen: "Vergleichsreihen",
+    vergleichsreihe: "Vergleichsreihe",
+    reihe_benutzt: "geht in die Rechnung ein, keine Bestätigung",
+    reihe_daneben: "nicht in der Rechnung",
+    reihe_benutzt_kurz: "in der Rechnung",
+    nur_daneben: "nur zum Vergleich",
+    abdeckung: "abgedeckte Pollensumme",
+    hilfe_rekonstruktion_taxa: "Klima je Stichprobe als mit Pollenanteil und Gewicht gewichtetes Mittel der Klimawerte der Pollentypen; Linie " +
+      "Median, Bänder 50 % und 95 %. Vergleichsreihen: Rekonstruktion (blau) und Reihe (orange) standardisiert, oben feuchter bzw. wärmer; r ist " +
+      "die Korrelation in erwarteter Richtung mit 95-%-Bereich. Eine Reihe, die in die Rechnung eingeht, bestätigt das Ergebnis nicht. Anteile: " +
+      "Beitrag jedes Pollentyps zur Rekonstruktion, zuletzt der Teil der Pollensumme, den diese Typen abdecken.",
+    antippen_taxa: "Antippen oder Anklicken zeigt die Werte. Verteilung, Anteile und Spektrum zu einem Alter: Auswahl „Detail“.",
+    biome_taxa: "Anteile der Pollentypen",
+    spektrum_taxa: "Pollenspektrum (blau: im Modell)",
+    spalte_biom_taxa: "Pollentyp",
+    hilfe_gewichte_taxa: "Posterior der Gewichte der Pollentypen: Punkt Median, dicker Balken 50 %, dünner Balken 95 %. Die senkrechte Linie ist der " +
+      "Median eines Gewichts unter dem Prior, das graue Feld sein 50-%-Bereich. Die gepunktete Linie wäre ein gleichmäßiges Gewicht.",
+    hilfe_tf_taxa: "Klimaräume der Pollentypen: gestrichelt die Transferfunktion aus der heutigen Verbreitung (Hälfte des Maximums), Fläche die Posterior " +
+      "der Klimawerte des Laufs. Punkt Median mit 95 %, gepunkteter Rahmen der Trunkierungsbereich. Die Klimawerte sind Rechengrößen und keine " +
+      "Klimaansprüche der Pflanzen: Sie verschieben sich mit Klimaanker und Isotopenreihen.",
+    ansicht_herkunft: "Woher kommt die Kurve?",
+    her_schalter: "Was geht in die Rechnung ein?",
+    her_pollen: "Pollen (immer dabei)",
+    her_anker: "Klimaanker",
+    her_soreq: "Soreq",
+    her_medstack: "Medstack",
+    her_legende: "Kennzeichen",
+    her_warnung: "Methodenentwurf. Das Kennzeichen sagt, ab welcher Zutat eine Änderung gegen 0–2 ka gesichert ist.",
+    her_k_pollen: "aus den Pollen",
+    her_k_anker: "erst mit Anker",
+    her_k_reihen: "erst mit den Isotopenreihen",
+    her_k_nicht: "nicht gesichert",
+    her_kk_pollen: "aus den|Pollen",
+    her_kk_anker: "erst mit|Anker",
+    her_kk_reihen: "erst mit|Isotopenreihen",
+    her_kk_nicht: "nicht|gesichert",
+    her_ks_pollen: "aus den|Pollen",
+    her_ks_anker: "erst mit|Anker",
+    her_ks_reihen: "erst mit|Isotopen-|reihen",
+    her_ks_nicht: "nicht|gesichert",
+    her_kt_pollen: "schon gesichert, wenn nur die Pollen rechnen",
+    her_kt_anker: "gesichert, sobald das heutige Klima am See dazukommt",
+    her_kt_reihen: "gesichert erst im Hauptlauf mit Soreq und Medstack; die Pollen allein belegen es nicht",
+    her_kt_nicht: "auch im Hauptlauf schließt der 95-%-Bereich die 0 ein",
+    her_satz: "Gegen 0–2 ka gesichert: Temperatur in {t} von 3 Fenstern, Niederschlag in {p} von 3.",
+    her_fehlt: "Diese Kombination ist nicht gerechnet; gezeigt wird nur der Hauptlauf. Gerechnet sind zum Beispiel:",
+    her_gewaehlt: "gewählter Lauf",
+    her_haupt: "Hauptlauf",
+    her_bezug: "Bezug|0–2 ka",
+    her_ka: "{f} ka",
+    her_aenderung: "Änderung gegen 0–2 ka",
+    her_dT: "$\\Delta T_\\mathrm{DJF}$ gegen 0–2 ka",
+    her_dP: "$\\Delta P_\\mathrm{ANN}$ gegen 0–2 ka",
+    her_kopf_T: "$\\Delta T$ [°C]",
+    her_kopf_P: "$\\Delta P$ [mm]",
+    her_tabelle_hinweis: "Median und 95-%-Bereich. Fett mit ✓: Der Bereich schließt 0 aus. Eine Zeile antippen wählt den Lauf.",
+    hilfe_herkunft: "Der Klimaanker ist das heutige Klima am See; er setzt das Niveau der jüngsten Zeit. Soreq (Höhlenkalk) bestimmt den Niederschlag mit, " +
+      "Medstack (Meeressediment) die Temperatur. Änderung: Mittel im Zeitfenster minus Mittel 0–2 ka. Gesichert heißt: Der 95-%-Bereich " +
+      "schließt 0 aus. Das Kennzeichen folgt einer vorab festgelegten Regel und nutzt nur drei Läufe, in dieser Reihenfolge: nur Pollen, Pollen " +
+      "und Klimaanker, Hauptlauf. Die übrigen Läufe zählen dafür nicht, auch wenn dort ein ✓ steht. Gefüllter Punkt: gesichert, offener Punkt: " +
+      "nicht gesichert. „Nicht gesichert“ heißt nicht widerlegt.",
   },
   en: {
     app_titel: "Climate reconstruction",
@@ -462,5 +529,71 @@ window.KR_TEXTE = {
       "stays text. SVG: vector graphics for editing. PNG: with the resolution stored in the file. " +
       "CSV: the data of the figure; lines starting with # describe run, fingerprint and code version " +
       "(in Python: pandas.read_csv(file, comment=\"#\")).",
+    privat: "private",
+    privat_lang: " – do not share",
+    gruppe_taxa: "Taxon model (method draft)",
+    gruppe_paper: "Paper (biome model)",
+    sens_nur_biom: "This view compares only runs of the biome model of the paper. What climate anchor and isotope records contribute to the taxon " +
+      "model is shown under “Where does the curve come from?”.",
+    vergleichsreihen: "Comparison records",
+    vergleichsreihe: "Record",
+    reihe_benutzt: "enters the calculation, no confirmation",
+    reihe_daneben: "not in the calculation",
+    reihe_benutzt_kurz: "in the calculation",
+    nur_daneben: "for comparison only",
+    abdeckung: "pollen sum covered",
+    hilfe_rekonstruktion_taxa: "Climate per sample as the mean of the climate values of the pollen types weighted with pollen percentage and weight; line " +
+      "median, bands 50 % and 95 %. Records: reconstruction (blue) and record (orange) standardised, wetter or warmer upwards; r is the correlation in " +
+      "the expected direction with its 95 % range. A record that enters the calculation does not confirm the result. Proportions: contribution of each " +
+      "pollen type to the reconstruction, last the part of the pollen sum covered by these types.",
+    antippen_taxa: "Tap or click to see the values. Distribution, proportions and spectrum at one age: choose under “Detail”.",
+    biome_taxa: "Proportions of the pollen types",
+    spektrum_taxa: "Pollen spectrum (blue: in the model)",
+    spalte_biom_taxa: "Pollen type",
+    hilfe_gewichte_taxa: "Posterior of the weights of the pollen types: dot median, thick bar 50 %, thin bar 95 %. The vertical line is the median of a " +
+      "weight under the prior, the grey area its 50 % range. The dotted line would be a uniform weight.",
+    hilfe_tf_taxa: "Climate spaces of the pollen types: dashed the transfer function from the modern distribution (half of the maximum), area the posterior of " +
+      "the climate values of the run. Dot median with 95 %, dotted frame the truncation range. The climate values are computational quantities, not " +
+      "climate requirements of the plants: they shift with climate anchor and isotope records.",
+    ansicht_herkunft: "Where does the curve come from?",
+    her_schalter: "What enters the calculation?",
+    her_pollen: "Pollen (always included)",
+    her_anker: "Climate anchor",
+    her_soreq: "Soreq",
+    her_medstack: "Medstack",
+    her_legende: "Labels",
+    her_warnung: "Method draft. The label says from which ingredient on a change relative to 0–2 ka is established.",
+    her_k_pollen: "from the pollen",
+    her_k_anker: "only with the anchor",
+    her_k_reihen: "only with the isotope records",
+    her_k_nicht: "not established",
+    her_kk_pollen: "from the|pollen",
+    her_kk_anker: "only with|anchor",
+    her_kk_reihen: "only with|isotope records",
+    her_kk_nicht: "not|established",
+    her_ks_pollen: "from the|pollen",
+    her_ks_anker: "only with|anchor",
+    her_ks_reihen: "only with|isotope|records",
+    her_ks_nicht: "not estab-|lished",
+    her_kt_pollen: "established already when only the pollen are used",
+    her_kt_anker: "established once the present-day climate at the lake is added",
+    her_kt_reihen: "established only in the main run with Soreq and Medstack; the pollen alone do not support it",
+    her_kt_nicht: "even in the main run the 95 % range includes 0",
+    her_satz: "Established relative to 0–2 ka: temperature in {t} of 3 windows, precipitation in {p} of 3.",
+    her_fehlt: "This combination has not been computed; only the main run is shown. Computed are for example:",
+    her_gewaehlt: "selected run",
+    her_haupt: "main run",
+    her_bezug: "reference|0–2 ka",
+    her_ka: "{f} ka",
+    her_aenderung: "Change relative to 0–2 ka",
+    her_dT: "$\\Delta T_\\mathrm{DJF}$ relative to 0–2 ka",
+    her_dP: "$\\Delta P_\\mathrm{ANN}$ relative to 0–2 ka",
+    her_kopf_T: "$\\Delta T$ [°C]",
+    her_kopf_P: "$\\Delta P$ [mm]",
+    her_tabelle_hinweis: "Median and 95 % range. Bold with ✓: the range excludes 0. Tapping a row selects the run.",
+    hilfe_herkunft: "The climate anchor is the present-day climate at the lake; it sets the level of the youngest period. Soreq (speleothem) co-determines " +
+      "precipitation, Medstack (marine sediment) temperature. Change: mean in the window minus mean 0–2 ka. Established means: the 95 % range excludes 0. " +
+      "The label follows a rule fixed in advance and uses only three runs, in this order: pollen only, pollen and climate anchor, main run. The other " +
+      "runs do not count for it, even where they show a ✓. Filled dot: established, open dot: not established. “Not established” does not mean refuted.",
   },
 };

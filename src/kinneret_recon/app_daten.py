@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 from scipy.stats import beta, gamma, gaussian_kde, norm
 
-from . import __version__
+from . import __version__, app_taxa
 from .config import Config
 from .data import ARBOREAL_TAXA, CULTIVATED_TAXA, Inputs, load_inputs
 from .katalog import (FAKTOREN, GRUPPEN, ROLLEN, Lauf, Pruefung, Standort, daten_hash, flache_einstellungen,
@@ -84,6 +84,8 @@ def _kurve(samples: np.ndarray, xs: np.ndarray, prior_pdf) -> dict[str, list]:
     else:  # entartete Stichprobe (haengengebliebene Kette)
         d = np.zeros_like(xs)
         d[np.abs(xs - samples[0]).argmin()] = 1.0
+    if prior_pdf is None:  # Taxon-Modell ohne Klimaanker
+        return {"x": _r(xs, 4), "posterior": _r(d / d.max(), 3), "prior": None}
     with np.errstate(divide="ignore", invalid="ignore"):
         p = np.where(np.isfinite(prior_pdf(xs)), prior_pdf(xs), np.nan)
     return {"x": _r(xs, 4), "posterior": _r(d / d.max(), 3), "prior": _r(p / np.nanmax(p), 3)}
@@ -149,7 +151,7 @@ class LaufDaten:
     def load(cls, outdir: Path, root: Path) -> "LaufDaten":
         cfg = Config.from_toml(outdir / "config.toml")
         inp = load_inputs(root / cfg.data_dir)
-        return cls(cfg, inp, build_setup(inp, cfg.sampler), Posterior.load(outdir / "posterior.npz"),
+        return cls(cfg, inp, build_setup(inp, cfg.sampler, root), Posterior.load(outdir / "posterior.npz"),
                    Results.load(outdir / "results.npz"), _lies_csv(outdir / "diagnostik.csv"),
                    json.loads((outdir / "meta.json").read_text(encoding="utf-8")))
 
@@ -182,6 +184,33 @@ def _rekonstruktion(setup: Setup, post: Posterior, cfg: Config, st: Standort) ->
     return {"rekonstruktion": out, "biome": biome}
 
 
+def _rekonstruktion_taxa(setup: Setup, post: Posterior, cfg: Config) -> dict[str, Any]:
+    """Wie _rekonstruktion fuer das Taxon-Modell: nur der Mittelwert (die Mischverteilung gehoert zum Biom-Modell), mit
+    seiner Dichte; dazu Anteile der Pollentypen, Vergleichsreihen und Aenderungen gegen 0-2 ka."""
+    inp, K, nt = setup.inputs, setup.num_biomes, cfg.postprocess.n_threads
+    if cfg.postprocess.reconstruction != "mean":
+        raise ValueError("Taxon-Modell: die App zeigt nur postprocess.reconstruction = 'mean'")
+    w, tf = post.pooled("taxa_weights"), post.pooled("tf_sample")
+    t_grid, p_grid = raster(app_taxa.RASTER["T"]), raster(app_taxa.RASTER["P"])
+    out: dict[str, Any] = {"standard": "mean"}
+    anteile: dict[str, Any] = {}
+    d: dict[str, Any] = {}
+    for name, x, spectrum in (("alter", inp.age, setup.taxa_spectrum_age), ("tiefe", inp.depth, setup.taxa_spectrum_depth)):
+        ratios = biome_ratios(spectrum, w, inp.biomes_assign)
+        t, p = reconstruct(ratios, tf, K)
+        out[name] = {"x": _r(x, 1), "mean": {"T": _quantile(t, 3), "P": _quantile(p, 1),
+                                             "dichte": {"T": _dichte_int(densities(t, t_grid, nt)), "P": _dichte_int(densities(p, p_grid, nt))}}}
+        q = np.quantile(ratios, PROBS, axis=0)  # (5, n, K)
+        anteile[name] = {k: _r(q[i].T, 4) for i, k in enumerate(PROB_KEYS)}
+        if name == "alter":
+            d["reihen"] = app_taxa.vergleichsreihen(setup, post, t, p)
+            d["aenderung"] = {g: app_taxa.aenderungen(v, inp.age) for g, v in (("T", t), ("P", p))}
+        del ratios, t, p
+    out["raster"] = {"T": _r(t_grid, 3), "P": _r(p_grid, 3)}
+    return {"rekonstruktion": out, "biome": anteile, **d,
+            "abdeckung": {"alter": _r(setup.abdeckung, 4), "tiefe": _r(setup.taxa_spectrum_depth.sum(axis=1), 4)}}
+
+
 def zusammenfassung(lauf: Lauf, daten: LaufDaten, root: Path, pruefung: Pruefung | None = None) -> dict[str, Any]:
     """Kompakte Zusammenfassung eines gerechneten Laufs (Inhalt von app.json)."""
     from .report import methods_text
@@ -189,7 +218,8 @@ def zusammenfassung(lauf: Lauf, daten: LaufDaten, root: Path, pruefung: Pruefung
     cfg, setup, post, res, inp = daten.config, daten.setup, daten.posterior, daten.results, daten.inputs
     st = standort(lauf.standort, root)
     B, K = setup.num_biomes, setup.num_taxa
-    labels = _biom_labels(st, B)
+    taxa = setup.taxa_tf is not None  # Taxon-Modell: eine Gruppe je Pollentyp statt der Biome
+    labels = app_taxa.gruppen(setup)["labels"] if taxa else _biom_labels(st, B)
     dh = daten_hash(root / cfg.data_dir)
     einst = flache_einstellungen(cfg, inp.recent_climate)
     d: dict[str, Any] = {
@@ -201,11 +231,14 @@ def zusammenfassung(lauf: Lauf, daten: LaufDaten, root: Path, pruefung: Pruefung
         "fingerabdruck_ketten": fingerabdruck(einst, dh, nur_sampler=True),
         "daten_hash": dh,
         "meta": daten.meta,
-        "methoden": {k: methods_text(SimpleNamespace(config=cfg, setup=setup, posterior=post), k) for k in ("de", "en")},
+        "methoden": {k: app_taxa.methodentext(cfg, setup, post, k) if taxa else
+                     methods_text(SimpleNamespace(config=cfg, setup=setup, posterior=post), k) for k in ("de", "en")},
     }
+    if taxa:
+        d.update(modell="taxa", temperatur=setup.temp_name, gruppen=app_taxa.gruppen(setup))
     if pruefung is not None and pruefung.fingerabdruck and pruefung.fingerabdruck != d["fingerabdruck"]:
         raise ValueError(f"{lauf.id}: Ergebnisse passen nicht zur Konfiguration {lauf.config}")
-    d.update(_rekonstruktion(setup, post, cfg, st))
+    d.update(_rekonstruktion_taxa(setup, post, cfg) if taxa else _rekonstruktion(setup, post, cfg, st))
     # Quartile, wie der Lauf sie berichtet (Methode postprocess.quantile_method), nur ueber das Alter
     d["rekonstruktion"]["quartile_lauf"] = {"methode": res.quantile_method, "rekonstruktion": res.reconstruction,
                                             "T": _r(res.temp_age_q, 3), "P": _r(res.pann_age_q, 1)}
@@ -213,10 +246,10 @@ def zusammenfassung(lauf: Lauf, daten: LaufDaten, root: Path, pruefung: Pruefung
     ap_tiefe = ap_without(inp, cfg.sampler.ap_exclude_taxa) if cfg.sampler.ap_exclude_taxa else inp.ap_depth
     d["ap"] = {"ausgeschlossen": list(cfg.sampler.ap_exclude_taxa), "tiefe": _r(ap_tiefe, 3),
                "alter": _r(setup.ap_age, 3),
-               "kalibrierung_alter": None if setup.ap_mask is None else _r(setup.ap_mask, 0)}
+               "kalibrierung_alter": None if setup.ap_mask is None or (taxa and not cfg.sampler.use_ap) else _r(setup.ap_mask, 0)}
 
     r2, t0, p0 = post.pooled("expl_variance"), post.pooled("recent_temp"), post.pooled("recent_pann")
-    d["kalibrierung"] = {
+    d["kalibrierung"] = app_taxa.kalibrierung(setup, post, cfg.sampler) if taxa else {
         "R2": {**_skalar(r2, 4), "prior": {"verteilung": "beta", "a": setup.beta_shape1, "b": setup.beta_shape2},
                "kurve": _kurve(r2, np.linspace(0, 1, 101), lambda x: beta.pdf(x, setup.beta_shape1, setup.beta_shape2))},
         "T0": {**_skalar(t0, 3), "prior": {"verteilung": "normal", "mittel": setup.temp_mean, "sd": setup.temp_sd},
@@ -237,7 +270,7 @@ def zusammenfassung(lauf: Lauf, daten: LaufDaten, root: Path, pruefung: Pruefung
         "alpha": _skalar(a, 3) if cfg.sampler.taxa_prior == "hierarchical" else {"fest": cfg.sampler.taxa_prior_alpha},
     }
 
-    t_grid, p_grid = raster(st.temp_raster), raster(st.pann_raster)
+    t_grid, p_grid = (raster(app_taxa.RASTER_TF[g]) for g in "TP") if taxa else (raster(st.temp_raster), raster(st.pann_raster))
     from . import _core
 
     dens2d = []
@@ -264,6 +297,9 @@ def zusammenfassung(lauf: Lauf, daten: LaufDaten, root: Path, pruefung: Pruefung
               "ci_verhaeltnis": _r(res.post_pann_ci_size / res.prior_pann_ci_size, 4)},
         "dichte_posterior": dens2d,  # je Biom (P-Raster, T-Raster), Maximum 100
     }
+    if taxa:
+        d["transferfunktionen"].update(raster={"T": _r(t_grid, 3), "P": _r(p_grid, 3)},
+                                       dichte_prior=app_taxa.tf_prior_dichte(setup, p_grid, t_grid))
 
     probleme = [r["parameter"] for r in daten.diagnostik
                 if not ((r["rhat"] or np.inf) <= 1.01 and (r["ess_bulk"] or 0) >= 400)]
@@ -289,7 +325,7 @@ def kennzahlen(d: dict[str, Any]) -> dict[str, Any]:
         "T_iqr": round(iqr("T"), 3), "P_iqr": round(iqr("P"), 1),
         "P_spanne": round(float(np.ptp(p50)), 1),
         "T_jung": round(float(t50[0]), 3), "P_jung": round(float(p50[0]), 1),
-        "R2_median": k["R2"]["q50"], "T0_median": k["T0"]["q50"], "P0_median": k["P0"]["q50"],
+        "R2_median": k["R2"]["q50"] if "R2" in k else None, "T0_median": k["T0"]["q50"], "P0_median": k["P0"]["q50"],
         "ci_verhaeltnis_T": tf["T"]["ci_verhaeltnis"], "ci_verhaeltnis_P": tf["P"]["ci_verhaeltnis"],
         "ess_min": _sig(min(ess), 4) if ess else None, "rhat_max": _sig(max(rh), 4) if rh else None,
         "laufzeit_s": round(sum(d["meta"].get("timings_s", {}).values()), 1),
