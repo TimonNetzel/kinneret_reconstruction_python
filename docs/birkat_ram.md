@@ -17,6 +17,9 @@ Vergleichsreihen liegt.
   null, und mit dem Niederschlag am See als Anker oder ohne *Quercus ithaburensis* dreht das Vorzeichen. Der Bezug 0–2 ka ist dort außerdem durch
   Rodung geprägt.
 
+- **Nachtrag 31.12.2026: Aus den Pollen allein ist auch hier nichts gesichert.** Dass es vor 2 ka wärmer war, ergibt sich nur mit Medstack (6,5–9 ka: +2,2 °C [0,3; 5,5], nur Pollen +1,8 °C [−2,6; 6,8]). Werden Soreq oder Medstack
+  zurückgehalten, trifft das Modell sie nicht. Den Blindtest am heutigen Klima bestehen die acht Pollentypen nicht ([Zahlen](multiproxy.md#nachtrag-31122026-woher-kommt-der-verlauf)).
+
 ![Baumpollen beider Kerne, Soreq und Änderung des Niederschlags](abbildungen/birkat_ram.png)
 
 ## Daten
