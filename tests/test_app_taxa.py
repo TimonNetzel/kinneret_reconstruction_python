@@ -47,6 +47,22 @@ def _kern_wie_birkat_ram(ziel: Path) -> None:
              taxa_names=np.array([*wahl, "Uebrige Pollentypen"]), biomes_assign=np.ones((len(wahl) + 1, 1)), ap_depth=ap)
 
 
+def _pruefungen() -> dict:
+    """Erfundene Pruefungen im Format des Daten-Repos: eine fuer Kinneret, eine allgemeine mit zwei Fassungen, eine Wiederholung ohne Bereich."""
+    t = lambda s: {"de": s, "en": s}
+    u = lambda gut: {"text": t("taugt" if gut else "taugt nicht"), "gut": gut}
+    z = lambda name, x, lo, hi, reihe=0: {"gruppe": t("Temperatur"), "label": t(name), "reihe": reihe, "wert": x, "lo": lo, "hi": hi, "urteil": u((lo or -1) > 0),
+                                          "zellen": [{"wert": 0.25, "stellen": 0, "art": "%"}, None]}
+    p = lambda key, gruppe, zeilen, gut, **k: {
+        "key": key, "gruppe": gruppe, "standort": None, "titel": t("Test " + key), "frage": t("Frage?"), "satz": t("Fehler {fehler}."),
+        "werte": {"fehler": {"wert": 2.27, "stellen": 1, "art": "", "einheit": "°C"}}, "urteile": [{"was": t("Orte"), **u(gut)}], "achse": t("Gewinn (0 = nichts)"),
+        "bereich": [-1, 1], "spalten": [t("a"), t("b")], "zeilen": zeilen, "regel": t("Regel."), "bericht": "BERICHT.md", "quellen": ["x.csv"], **k}
+    return {"format": 1, "gruppen": [{"key": "seen", "titel": t("Am See"), "text": t("")}, {"key": "europa", "titel": t("Anderswo"), "text": t("GEHEIM")}],
+            "pruefungen": [p("see", "seen", [z("eins", 0.1, -2.5, 0.4)], False, standort="kinneret"), p("see2", "seen", [z("eins", -0.1, -0.5, 0.4)], False, standort="birkat_ram"),
+                           p("allgemein", "europa", [z("eins", 0.6, 0.2, 0.8), z("eins", -0.2, -0.4, 0.1, 1)], True, reihen=[t("neu"), t("alt")]),
+                           p("nochmal", "europa", [z("eins", -0.8, None, None)], False, wiederholung=True, bereich=None)]}
+
+
 @pytest.fixture(scope="module")
 def privat(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("taxa")
@@ -60,6 +76,7 @@ def privat(tmp_path_factory):
             write_toml(cfg, tmp / f"configs/{ort}_{lauf}.toml")
             execute(cfg, ROOT, log=lambda *a: None)
         app_taxa.schreibe_privat(ort, tmp / "results", ROOT, tmp / "app", tmp / "configs", str(tmp / f"configs/{ort}_alles.toml"), log=lambda *a: None)
+    (tmp / "app/pruefungen.json").write_text(json.dumps(_pruefungen()), encoding="utf-8")
     return tmp
 
 
@@ -122,6 +139,15 @@ def test_katalog_mit_privaten_laeufen(privat):
     assert set(laeufe) == {l["id"] for l in k["laeufe"] if l["app_json"]}
 
 
+def test_pruefungen_nur_wenn_vorhanden(privat, tmp_path):
+    k, _, _ = lade_daten(ROOT, privat / "app")
+    assert k["pruefungen"] == _pruefungen()
+    shutil.copytree(privat / "app", tmp_path / "app")
+    (tmp_path / "app/pruefungen.json").unlink()
+    assert "pruefungen" not in lade_daten(ROOT, tmp_path / "app")[0]
+    assert "pruefungen" not in OEFFENTLICH
+
+
 def test_zweiter_standort(privat):
     """Birkat Ram steht nicht im oeffentlichen Katalog; Beschreibung und Spektren kommen aus dem privaten Ordner."""
     index = json.loads((privat / "app/index.json").read_text(encoding="utf-8"))
@@ -148,6 +174,7 @@ def test_oeffentliche_app_ohne_private_laeufe(tmp_path, monkeypatch):
     geheim = root / app_taxa.PRIVAT_DIR
     geheim.mkdir(parents=True)
     (geheim / "index.json").write_text('{"laeufe": "GEHEIM"}')
+    (geheim / "pruefungen.json").write_text(json.dumps(_pruefungen()))
     html = baue_eine_datei(tmp_path / "app.html", root).read_text(encoding="utf-8")
     ordner = baue_ordner(tmp_path / "app", root).parent
     texte = [html, *(p.read_text(encoding="utf-8") for p in ordner.rglob("*.js"))]

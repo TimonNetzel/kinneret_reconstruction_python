@@ -5,7 +5,8 @@
 - **Fertig:** Die App zeigt das Taxon-Modell an Kinneret und Birkat Ram (je sechs Läufe; Birkat Ram nur privat, Zuordnung unbestätigt) und die Ansicht „Woher kommt die Kurve?“ mit Kennzeichen je Änderung
   ([App-Konzept](../app_konzept.md), Abschnitt 14). Das Biom-Modell bleibt unverändert als zweite Gruppe. Die App-Daten liegen im privaten Daten-Repo,
   die öffentliche App enthält sie nicht. Methodenentwurf, keine geprüfte Fossilrekonstruktion.
-- **Als Nächstes:** Ansicht der bestandenen und nicht bestandenen Prüfungen, danach Abschluss (allgemeiner Titel, Methodentext).
+- **Fertig:** Ansicht „Prüfungen“ mit bestandenen und nicht bestandenen Tests (Inhalt nur in den privaten Daten).
+- **Als Nächstes:** Abschluss (allgemeiner Titel, Abbildungen für die Zeitschrift, Methodentext).
 
 ## Stand 28.12.2026 (Branch `claude/taxa-transferfunktionen`, noch ohne PR)
 

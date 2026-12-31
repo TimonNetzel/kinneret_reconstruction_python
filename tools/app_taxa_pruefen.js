@@ -1,7 +1,7 @@
 // Prueft die private App mit den Laeufen des Taxon-Modells im Browser: Einstieg, "Woher kommt die Kurve?" mit allen acht
-// Schalterstellungen, "Pollentypen" statt "Biome", Wechsel zum Biom-Modell und zurueck, Export, Sprache, Breite.
+// Schalterstellungen, "Pruefungen" gegen die eingebetteten Daten, "Pollentypen" statt "Biome", Wechsel zum Biom-Modell und zurueck, Export, Sprache, Breite.
 //
-// Aufruf: node tools/app_taxa_pruefen.js APP.html [--fotos ORDNER]      (APP.html aus kinneret-recon app --privat)
+// Aufruf: node tools/app_taxa_pruefen.js APP.html [--fotos ORDNER] [--nur handy|pc]   (APP.html aus kinneret-recon app --privat)
 const path = require("path");
 const fs = require("fs");
 const { chromium } = require("playwright");
@@ -9,6 +9,8 @@ const { chromium } = require("playwright");
 const args = process.argv.slice(2);
 const fi = args.indexOf("--fotos");
 const fotos = fi >= 0 ? args.splice(fi, 2)[1] : null;
+const ni = args.indexOf("--nur"); // nur "handy" oder nur "pc", damit sich die Pruefung aufteilen laesst
+const nur = ni >= 0 ? args.splice(ni, 2)[1] : null;
 if (fotos) fs.mkdirSync(fotos, { recursive: true });
 const MIT_LAUF = ["rekonstruktion", "gewichte", "transferfunktionen", "lauf"];
 const DIAGRAMM = { rekonstruktion: "#rek-anteile", herkunft: "#her-aenderung", gewichte: "#gew-plot", transferfunktionen: "#tf-ci", lauf: "#lauf-kalibrierung" };
@@ -121,7 +123,38 @@ async function pruefe(browser, datei, groesse, thema, name) {
     await page.waitForTimeout(300);
     soll(await page.isChecked("#her-medstack"), "Zeile der Tabelle waehlt den Lauf nicht");
   };
+  // Pruefungen: alle Urteile des Sees und Europas, Saetze ohne offene Platzhalter, Diagramme und Tabellen mit allen Werten
+  const pruefePruefungen = async (key) => {
+    if (!await page.evaluate(() => !!KR.K.pruefungen)) return;
+    await ansicht("pruefungen");
+    await page.waitForTimeout(400);
+    await foto(key + "_pruefungen");
+    const falsch = await page.evaluate((KEY) => {
+      const f = [], P = KR.K.pruefungen, ps = P.pruefungen.filter((p) => !p.standort || p.standort === KEY), L = KR.L;
+      const karten = [...document.querySelectorAll("#pru-karten article")];
+      if (karten.map((k) => k.id).join() !== ps.map((p) => "pru-" + p.key).join()) f.push("Karten " + karten.map((k) => k.id));
+      P.gruppen.forEach((g) => {
+        const e = document.querySelector(`#pru-ueberblick [data-gruppe="${g.key}"]`), pg = ps.filter((p) => p.gruppe === g.key);
+        const zaehlt = pg.filter((p) => !p.wiederholung).flatMap((p) => p.urteile), summe = e && e.querySelector(".pru-summe").textContent;
+        if (!e || !summe.startsWith(`${zaehlt.filter((u) => u.gut).length} von ${zaehlt.length} bestanden`)) f.push("Summe " + g.key + ": " + summe);
+        if (e && [...e.querySelectorAll(".marke")].map((m) => m.textContent.slice(2)).join() !== pg.flatMap((p) => p.urteile.map((u) => L(u.text))).join()) f.push("Urteile " + g.key);
+      });
+      ps.forEach((p, i) => {
+        const k = karten[i], div = k.querySelector(".plot"), svg = div.getBoundingClientRect();
+        if (/[{}$]|NaN|undefined|null/.test(k.textContent)) f.push(p.key + ": Platzhalter");
+        if (div.data.reduce((n, t) => n + t.x.length, 0) !== p.zeilen.length) f.push(p.key + ": Punkte");
+        const z = [...k.querySelectorAll("tbody tr")];
+        if (z.length !== p.zeilen.length || !z.every((r, j) => r.lastElementChild.textContent.includes(L(p.zeilen[j].urteil.text)) &&
+          r.children[1].textContent.startsWith(KR.fmtS(p.zeilen[j].wert, p.bereich ? 2 : 1).replace(/^-(?=0,0+$)/, "").replace("-", "−")))) f.push(p.key + ": Tabelle");
+        div.querySelectorAll("text").forEach((e) => { const b = e.getBoundingClientRect(); if (b.width && (b.left < svg.left - 1 || b.right > svg.right + 1)) f.push(p.key + ": abgeschnitten " + e.textContent); });
+      });
+      return f;
+    }, key);
+    soll(!falsch.length, `Pruefungen ${key}: ${falsch.join("; ")}`);
+  };
   await pruefeSee("kinneret", 9);
+  await pruefePruefungen("kinneret");
+  if (await page.evaluate(() => !!KR.K.pruefungen)) await pruefeExport(["pruefungen"]);
   await pruefeExport(["herkunft", ...MIT_LAUF]);
 
   // Zweiter See (nur privat): Waehler, eigener Hauptlauf und Hinweis, Listen nur mit seinen Laeufen, kein Biom-Modell
@@ -135,6 +168,7 @@ async function pruefe(browser, datei, groesse, thema, name) {
     soll(z[0] === "taxa_birkat_ram" && z[1].length === 6 && z[1].every((x) => x === "birkat_ram/taxa") && /fünf Proben.*unbestätigt/.test(z[2]) && z[3].includes("Birkat Ram"), "Birkat Ram: " + JSON.stringify(z));
     await pruefeSee("birkat_ram", 8);
     soll(/fünf Proben/.test(await text("herkunft")) && /beiden Seen stützen einander nicht/.test(await text("herkunft")), "Birkat Ram: Hinweise in Woher kommt die Kurve");
+    await pruefePruefungen("birkat_ram");
     await pruefeExport(["herkunft", "rekonstruktion"]);
     await ansicht("sensitivitaet");
     soll(/keine Sensitivitätsläufe/.test(await text("sensitivitaet")), "Birkat Ram: Sensitivitaet");
@@ -180,9 +214,9 @@ async function pruefe(browser, datei, groesse, thema, name) {
   const browser = await chromium.launch();
   let n = 0;
   for (const datei of args) {
-    const faelle = [["handy", { width: 390, height: 844 }], ["pc", { width: 1366, height: 900 }]].flatMap(([g, m]) => ["light", "dark"].map((t) => [g, m, t]));
+    const faelle = [["handy", { width: 390, height: 844 }], ["pc", { width: 1366, height: 900 }]].filter(([g]) => !nur || g === nur).flatMap(([g, m]) => ["light", "dark"].map((t) => [g, m, t]));
     const erg = [];
-    for (let i = 0; i < 4; i += 2) erg.push(...await Promise.all(faelle.slice(i, i + 2).map(async ([g, m, t]) => [`${g}_${t}`, await pruefe(browser, datei, m, t, `${g}_${t}`)])));
+    for (let i = 0; i < faelle.length; i += 2) erg.push(...await Promise.all(faelle.slice(i, i + 2).map(async ([g, m, t]) => [`${g}_${t}`, await pruefe(browser, datei, m, t, `${g}_${t}`)])));
     erg.forEach(([name, f]) => { console.log(`${path.basename(datei, ".html")}_${name}: ${f.length ? "FEHLER" : "ok"}`); f.forEach((x) => console.log("   " + x)); n += f.length; });
   }
   await browser.close();

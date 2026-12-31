@@ -13,7 +13,7 @@ aufgerufen, nachdem das Paket installiert ist (`pip install -e .`).
 | `anomalien.py` | Niveau, IQR und Korrelation der Anomalien mehrerer Läufe (Tabellen in Prüfbericht 3.8 und 3.9); liest `results/` oder `reference/laeufe/` | `python tools/anomalien.py standard o_cru_r25 o_cru_r50 o_cru_r100` |
 | `karte_cru.py` | Karte des CRU-Ausschnitts mit den Einzugsgebieten | `python tools/karte_cru.py` |
 | `ap_kurven.py` | Baumpollenkurve mit und ohne Kulturbäume | `python tools/ap_kurven.py` |
-| `app_taxa_pruefen.js` | Browser-Test der privaten App mit dem Taxon-Modell („Woher kommt die Kurve?“, Pollentypen, Wechsel zum Biom-Modell, Export, de/en) | `node tools/app_taxa_pruefen.js APP.html --fotos fotos/` |
+| `app_taxa_pruefen.js` | Browser-Test der privaten App mit dem Taxon-Modell („Woher kommt die Kurve?“, „Prüfungen“, Pollentypen, Wechsel zum Biom-Modell, Export, de/en) | `node tools/app_taxa_pruefen.js APP.html --fotos fotos/` |
 | `app_pruefen.js` | Browser-Test der gebauten App (Playwright, ohne Netz, Handy/PC, hell/dunkel), optional Bildschirmfotos | `node tools/app_pruefen.js results/app/index.html results/kinneret-app.html --fotos fotos/` |
 | `thesis_import/` | Import von EMPD2 und Monticchio aus gesperrten Quellen (Dissertation); siehe `thesis_import/README.md` | `kinneret-recon thesis-import --raw-dir roh/netzel --output-dir results/thesis_import --download` |
 | `thesis_import/evaluate_shared2025.py` | Moderne räumliche Shared37-Baseline (Bericht: `docs/thesis_research/baseline2025_2026_10_29/`) | `kinneret-recon thesis-baseline --input-dir results/shared37 --output-dir results/baseline2025` |

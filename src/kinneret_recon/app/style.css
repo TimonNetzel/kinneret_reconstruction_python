@@ -151,7 +151,7 @@ td.ok { color: inherit; } td.schlecht { color: var(--warn); font-weight: 600; }
 
 @media (min-width: 760px) {
   .reiter { order: 0; flex: 0 0 auto; }
-  .reiter button { flex: 0 0 auto; padding: 6px 16px; }
+  .reiter button { flex: 0 0 auto; padding: 6px 11px; }
   .detail-raster { grid-template-columns: 1fr 1fr; }
   .detail-raster .plot-mittel { grid-column: 1 / -1; }
 }
@@ -194,3 +194,19 @@ td.ok { color: inherit; } td.schlecht { color: var(--warn); font-weight: 600; }
 #her-tabelle td + td { white-space: nowrap; font-variant-numeric: tabular-nums; }
 #her-tabelle td:first-child { min-width: 120px; }
 #her-tabelle button { border: 0; background: none; padding: 0; color: var(--accent); text-align: left; cursor: pointer; text-decoration: underline; }
+
+/* Ansicht "Pruefungen" */
+.marke-gut { border-color: var(--accent); color: var(--accent); }
+.pru-ueberblick { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.pru-summe { color: var(--muted); font-size: .9rem; margin-left: 6px; }
+.pru-ueberblick ul { list-style: none; margin: 0; padding: 0; }
+.pru-ueberblick li { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 34px; border-top: 1px solid var(--line); }
+.pru-ueberblick button { border: 0; background: none; padding: 6px 0; color: var(--accent); text-align: left; cursor: pointer; text-decoration: underline; font-size: .92rem; }
+.pruefung { scroll-margin-top: 110px; }
+.pruefung p { margin: 4px 0 8px; }
+.pruefung .pru-achse { text-align: center; margin-top: 0; }
+.pruefung .pru-frage { color: var(--muted); }
+.pru-urteile { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.pruefung td:nth-child(2), .pruefung th:nth-child(2) { text-align: right; }
+.pruefung th { white-space: normal; }
+@media (min-width: 760px) { .pru-ueberblick { grid-template-columns: 1fr 1fr; } }

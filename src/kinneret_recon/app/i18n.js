@@ -295,6 +295,20 @@ window.KR_TEXTE = {
     her_tabelle_hinweis: "Median und 95-%-Bereich. Fett mit ✓: Der Bereich schließt 0 aus (eine angezeigte 0,0 ist dann gerundet). Eine Zeile antippen wählt den Lauf. " +
       "Das Kennzeichen richtet sich nach „Nur Pollen“, „Pollen und Klimaanker“ und dem Hauptlauf; die übrigen Läufe ändern es nicht.",
     her_seen: "Ähnliche Kurven an beiden Seen stützen einander nicht, weil beide an dieselben Isotopenreihen angepasst sind.",
+    ansicht_pruefungen: "Prüfungen",
+    pru_warnung: "Methodenentwurf. „Nicht bestanden“ heißt: nicht belegt. Es heißt nicht: widerlegt. Kein Test zeigt, dass die Kurven falsch sind.",
+    pru_summe: "{n} von {m} bestanden",
+    pru_wiederholung: ", dazu eine Wiederholung",
+    pru_zeichen: "Zeichen",
+    pru_zeichen_text: "Punkt gefüllt: Bedingung erfüllt. Punkt hohl: nicht erfüllt. Linie: 95-%-Bereich; ◂ reicht über den Rand hinaus. Senkrechte Linie: 0, also kein Nutzen, " +
+      "kein Zusammenhang oder kein Unterschied.",
+    pru_zahlen: "Zahlen und Regel",
+    pru_bericht: "Bericht im Daten-Repo",
+    pru_pruefgroesse: "Prüfgröße",
+    pru_wert: "Wert [95-%-Bereich]",
+    pru_urteil: "Urteil",
+    hilfe_pruefungen: "Die Regeln standen jeweils vor der Rechnung fest. Ein Blindtest vergleicht heutige Orte, ein Zeittest verschiedene Zeiten am selben Ort. " +
+      "Einen Blindtest zu bestehen ist nötig, genügt aber nicht: Was heutige Orte unterscheidet, muss nicht den Gang der Zeit beschreiben. Alle Zahlen stammen aus abgelegten Tabellen.",
     hilfe_herkunft: "Der Klimaanker ist das heutige Klima am See; er setzt das Niveau der jüngsten Zeit. Soreq (Höhlenkalk) bestimmt den Niederschlag mit, " +
       "Medstack (Meeressediment) die Temperatur. Änderung: Mittel im Zeitfenster minus Mittel 0–2 ka. Gesichert heißt: Der 95-%-Bereich " +
       "schließt 0 aus. Das Kennzeichen folgt einer vorab festgelegten Regel und nutzt nur drei Läufe, in dieser Reihenfolge: nur Pollen, Pollen " +
@@ -595,6 +609,20 @@ window.KR_TEXTE = {
     her_tabelle_hinweis: "Median and 95 % range. Bold with ✓: the range excludes 0 (a displayed 0.0 is then rounded). Tapping a row selects the run. " +
       "The label follows “Pollen only”, “Pollen and climate anchor” and the main run; the other runs do not change it.",
     her_seen: "Similar curves at both lakes do not support each other, because both are fitted to the same isotope records.",
+    ansicht_pruefungen: "Tests",
+    pru_warnung: "Method draft. “Not passed” means: not supported. It does not mean: refuted. No test shows that the curves are wrong.",
+    pru_summe: "{n} of {m} passed",
+    pru_wiederholung: ", plus one repetition",
+    pru_zeichen: "Symbols",
+    pru_zeichen_text: "Filled dot: condition met. Hollow dot: not met. Line: 95 % range; ◂ extends beyond the edge. Vertical line: 0, that is no benefit, " +
+      "no relation or no difference.",
+    pru_zahlen: "Numbers and rule",
+    pru_bericht: "Report in the data repository",
+    pru_pruefgroesse: "Test quantity",
+    pru_wert: "Value [95 % range]",
+    pru_urteil: "Verdict",
+    hilfe_pruefungen: "The rules were fixed before each calculation. A blind test compares present-day places, a time test different times at the same place. " +
+      "Passing a blind test is necessary but not sufficient: what distinguishes present-day places need not describe the course of time. All numbers come from stored tables.",
     hilfe_herkunft: "The climate anchor is the present-day climate at the lake; it sets the level of the youngest period. Soreq (speleothem) co-determines " +
       "precipitation, Medstack (marine sediment) temperature. Change: mean in the window minus mean 0–2 ka. Established means: the 95 % range excludes 0. " +
       "The label follows a rule fixed in advance and uses only three runs, in this order: pollen only, pollen and climate anchor, main run. The other " +

@@ -469,6 +469,11 @@ Das Kennzeichen gehört zur Änderung im Hauptlauf und wechselt nicht mit den Sc
 trägt den Zusatz zu den fünf Proben vor 6,5 ka und zur unbestätigten Zuordnung. Beide Seen stehen nie in einem Diagramm, und die App sagt, dass ähnliche Kurven
 einander nicht stützen: Beide sind an dieselben Isotopenreihen angepasst.
 
+**Prüfungen, nur privat (31.12.2026).** Die Ansicht zeigt bestandene und nicht bestandene Tests: oben alle Urteile, darunter je Prüfung Frage, Ergebnis, Werte mit
+95-%-Bereich und die Regel. Der Code hier stellt nur dar. Inhalt, Texte und Urteile stehen in `pruefungen.json` im privaten Ordner; das Daten-Repo erzeugt die Datei aus
+seinen Tabellen. Sätze enthalten Platzhalter wie `{fehler}`, die Zahl steht daneben und wird erst in der App gerundet. Fehlt die Datei, fehlt der Reiter. Ergebnisse, die
+`wiederholung` tragen, stehen in der Liste, zählen aber nicht in der Summe.
+
 **Geprüft.** `tests/test_app_taxa.py` (kurze Ketten mit öffentlichen Daten; Birkat Ram mit einem künstlichen Kern daraus) und `tools/app_taxa_pruefen.js` (Browser, PC und Handy, hell und dunkel, alle acht
 Schalterstellungen); die Zahlen der echten Läufe gegen die abgelegten Tabellen im Daten-Repo (`tests/test_app_daten.py`). App-Daten des Biom-Modells: für
 alle 27 Konfigurationen mit kurzen Ketten vor und nach der Änderung bytegleich, `reference/` unverändert.

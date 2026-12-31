@@ -6,6 +6,7 @@ _local_data/app, von Git ausgenommen):
 
     index.json          Beschreibung der Laeufe, Aenderungen gegen 0-2 ka und Kennzeichen
     laeufe/<id>.json    Inhalt wie reference/laeufe/<id>/app.json
+    pruefungen.json     Ansicht "Pruefungen" (freiwillig): Urteile, Werte und Texte, erzeugt im Daten-Repo
     standort_<key>.json Taxa, Spektren und Baumpollen eines Standorts, der nicht im oeffentlichen Katalog steht
 
 ``kinneret-recon app-taxa`` schreibt ihn aus fertigen Laeufen, ``kinneret-recon app --privat`` nimmt ihn in die App auf.
@@ -315,6 +316,8 @@ def lade_privat(ordner: Path) -> tuple[dict[str, Any], dict[str, dict], dict[str
         raise SystemExit(f"keine privaten App-Daten in {ordner} (kinneret-recon app-taxa oder einrichten.sh des Daten-Repos)")
     index = json.loads(pfad.read_text(encoding="utf-8"))
     lies = lambda name: json.loads((ordner / name).read_text(encoding="utf-8"))
+    if (ordner / "pruefungen.json").is_file():
+        index["pruefungen"] = lies("pruefungen.json")
     return index, {l["id"]: lies(l["app_json"]) for l in index["laeufe"]}, {s["key"]: lies(s["daten"]) for s in index.get("standorte", [])}
 
 
@@ -333,6 +336,8 @@ def ergaenze_katalog(katalog: dict[str, Any], index: dict[str, Any]) -> dict[str
     k["laeufe"] = index["laeufe"] + k["laeufe"]
     k["rollen"] = {**ROLLEN, **k["rollen"]}
     k["herkunft"] = index["herkunft"]
+    if "pruefungen" in index:
+        k["pruefungen"] = index["pruefungen"]
     k["privat"] = True
     for s in k["standorte"]:
         if s["key"] in index["herkunft"]:

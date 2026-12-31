@@ -86,6 +86,18 @@
     </div>
   </section>
 
+  <section id="ansicht-pruefungen" class="ansicht" hidden>
+    <aside class="steuerung">
+      <div id="pru-hinweis"></div>
+      <details class="hilfe" open><summary data-t="pru_zeichen">Zeichen</summary><p data-t="pru_zeichen_text"></p></details>
+      <details class="hilfe"><summary data-t="hilfe">Erläuterung</summary><p data-t="hilfe_pruefungen"></p></details>
+    </aside>
+    <div class="inhalt">
+      <div id="pru-ueberblick" class="pru-ueberblick"></div>
+      <div id="pru-karten" class="inhalt"></div>
+    </div>
+  </section>
+
   <section id="ansicht-sensitivitaet" class="ansicht" hidden>
     <aside class="steuerung">
       <p id="sens-modell" class="info" data-t="sens_nur_biom" hidden></p>
@@ -254,6 +266,7 @@
 <script src="kern.js"></script>
 <script src="rekonstruktion.js"></script>
 <script src="herkunft.js"></script>
+<script src="pruefungen.js"></script>
 <script src="sensitivitaet.js"></script>
 <script src="gewichte.js"></script>
 <script src="transferfunktionen.js"></script>
