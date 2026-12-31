@@ -463,6 +463,12 @@ Kennzeichen für die Änderung gegen 0–2 ka. Gesichert heißt: Der 95-%-Bereic
 
 Das Kennzeichen gehört zur Änderung im Hauptlauf und wechselt nicht mit den Schaltern.
 
-**Geprüft.** `tests/test_app_taxa.py` (kurze Ketten mit öffentlichen Daten) und `tools/app_taxa_pruefen.js` (Browser, PC und Handy, hell und dunkel, alle acht
+**Zweiter See, nur privat (31.12.2026).** Birkat Ram steht nicht im öffentlichen Katalog, weil die Kerndaten nicht freigegeben sind. `kinneret-recon app-taxa
+--standort birkat_ram` schreibt neben den Läufen `standort_birkat_ram.json` (Taxa, Spektren, Baumpollen) in den privaten Ordner und trägt den See dort in
+`index.json` ein. Mit `--privat` erscheint im Kopf der Standort-Wähler; Lauflisten zeigen nur den gewählten See, ein Biom-Modell gibt es dort nicht. Jeder Lauf
+trägt den Zusatz zu den fünf Proben vor 6,5 ka und zur unbestätigten Zuordnung. Beide Seen stehen nie in einem Diagramm, und die App sagt, dass ähnliche Kurven
+einander nicht stützen: Beide sind an dieselben Isotopenreihen angepasst.
+
+**Geprüft.** `tests/test_app_taxa.py` (kurze Ketten mit öffentlichen Daten; Birkat Ram mit einem künstlichen Kern daraus) und `tools/app_taxa_pruefen.js` (Browser, PC und Handy, hell und dunkel, alle acht
 Schalterstellungen); die Zahlen der echten Läufe gegen die abgelegten Tabellen im Daten-Repo (`tests/test_app_daten.py`). App-Daten des Biom-Modells: für
 alle 27 Konfigurationen mit kurzen Ketten vor und nach der Änderung bytegleich, `reference/` unverändert.

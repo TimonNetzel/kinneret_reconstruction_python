@@ -51,7 +51,8 @@ def lade_daten(root: Path, privat: Path | None = None) -> tuple[dict, dict[str, 
     if not laeufe:
         raise SystemExit(f"keine App-Daten in {root / KATALOG_DIR} (kinneret-recon batch oder app-daten)")
     if privat is not None:
-        index, taxa = app_taxa.lade_privat(Path(privat))
+        index, taxa, eigene = app_taxa.lade_privat(Path(privat))
+        standorte.update({k: d for k, d in eigene.items() if k not in standorte})
         katalog, laeufe = app_taxa.ergaenze_katalog(katalog, index), {**taxa, **laeufe}
     return katalog, standorte, laeufe
 

@@ -6,6 +6,7 @@ _local_data/app, von Git ausgenommen):
 
     index.json          Beschreibung der Laeufe, Aenderungen gegen 0-2 ka und Kennzeichen
     laeufe/<id>.json    Inhalt wie reference/laeufe/<id>/app.json
+    standort_<key>.json Taxa, Spektren und Baumpollen eines Standorts, der nicht im oeffentlichen Katalog steht
 
 ``kinneret-recon app-taxa`` schreibt ihn aus fertigen Laeufen, ``kinneret-recon app --privat`` nimmt ihn in die App auf.
 Ohne ``--privat`` wird er nie gelesen."""
@@ -22,6 +23,7 @@ import numpy as np
 from scipy.stats import beta
 
 from .katalog import Lauf, _t
+from .katalog import standort as finde_standort
 
 PRIVAT_DIR = Path("_local_data/app")
 FORMAT = 1
@@ -35,8 +37,8 @@ HAUPT = "alles"
 # Lauf: (Klimaanker, Soreq, Medstack), Titel; der Hauptlauf steht in der App vorn
 LAEUFE: dict[str, tuple[tuple[bool, bool, bool], dict[str, str], dict[str, str]]] = {
     "alles": ((True, True, True), _t("Hauptlauf: Pollen, Klimaanker, Soreq und Medstack", "Main run: pollen, climate anchor, Soreq and Medstack"),
-              _t("Rekonstruktion aus neun Pollentypen, kalibriert am heutigen Klima (Klimaanker), an Soreq ($P$) und an Medstack ($T$).",
-                 "Reconstruction from nine pollen types, calibrated to the present-day climate (climate anchor), Soreq ($P$) and Medstack ($T$).")),
+              _t("Rekonstruktion aus {n} Pollentypen, kalibriert am heutigen Klima (Klimaanker), an Soreq ($P$) und an Medstack ($T$).",
+                 "Reconstruction from {n} pollen types, calibrated to the present-day climate (climate anchor), Soreq ($P$) and Medstack ($T$).")),
     "pollen": ((False, False, False), _t("Nur Pollen", "Pollen only"),
                _t("Pollenanteile und Vorwissen aus den Verbreitungskarten, ohne Klimaanker und ohne Isotopenreihen.",
                   "Pollen percentages and prior knowledge from the distribution maps, without climate anchor and isotope records.")),
@@ -56,6 +58,13 @@ HINWEIS = _t("Methodenentwurf, keine geprüfte Fossilrekonstruktion. Aus den Pol
              "Niveau setzt der Klimaanker, „vor 2 ka wärmer“ ist nur mit Medstack gesichert.",
              "Method draft, not a verified fossil reconstruction. No change relative to 0–2 ka is established by the pollen alone; the "
              "level is set by the climate anchor, “warmer before 2 ka” is established only with Medstack.")
+# Zusatz je Standort (docs/birkat_ram.md)
+HINWEIS_ORT = {"birkat_ram": _t(
+    "Vor 6,5 ka liegen nur fünf Proben, und die Zuordnung der Pollentypen ist unbestätigt. Der Rückgang der laubwerfenden Eichen nach 2,5 ka wird "
+    "auf Rodung zurückgeführt; das betrifft auch die Bezugszeit 0–2 ka.",
+    "There are only five samples before 6.5 ka, and the assignment of the pollen types is unconfirmed. The decline of the deciduous oaks after 2.5 ka is "
+    "attributed to clearing; this also affects the reference period 0–2 ka.")}
+ZAHLWORT = {8: _t("acht", "eight"), 9: _t("neun", "nine")}
 # Kennzeichen in der Reihenfolge der Pruefung: der erste Lauf, in dem die Aenderung gesichert ist
 HERKUNFT = (("pollen", "pollen"), ("anker", "anker"), ("alles", "reihen"))
 ROLLEN = {"taxa_haupt": _t("Hauptlauf, Taxon-Modell", "Main run, taxon model"),
@@ -223,9 +232,34 @@ def _einstellungen(cfg) -> dict[str, Any]:
     return d
 
 
+def standort_daten(st, daten, root: Path) -> dict[str, Any]:
+    """Wie app_daten.standort_daten fuer einen Standort ohne Biome (nur Taxon-Modell); daten: LaufDaten eines Laufs."""
+    from .app_daten import _r
+    from .katalog import daten_hash
+    from .data import ARBOREAL_TAXA, CULTIVATED_TAXA
+
+    inp, setup = daten.inputs, daten.setup
+    names = [str(n) for n in inp.taxa_names]
+    # Spektren aller Taxa des Kerns, nicht nur der Typen des Modells; Uebertragung auf das Alter wie in build_setup
+    tiefe = inp.taxa_counts_depth / inp.taxa_counts_depth.sum(axis=1, keepdims=True)
+    dat = inp.depth_given_age[:, (inp.depth - inp.depth.min()).astype(int)]
+    alter = (dat / dat.sum(axis=1, keepdims=True)) @ tiefe
+    modell = [names.index(n) for n in setup.taxa_tf.namen]
+    if not np.allclose(alter[:, modell], setup.taxa_spectrum_age):
+        raise ValueError(f"{st.key}: Spektren je Alter weichen vom Modell ab")
+    return {
+        "format": FORMAT, "key": st.key, "name": st.name, "lat": st.lat, "lon": st.lon, "hoehe_m": st.elevation_m,
+        "daten_hash": daten_hash(root / daten.config.data_dir), "biome": {"labels": [], "namen": [], "farben": []},
+        "taxa": {"namen": names, "gehoelz": [n in ARBOREAL_TAXA for n in names], "kultur": [n in CULTIVATED_TAXA for n in names]},
+        "alter": _r(inp.age, 1), "tiefe": _r(inp.depth, 1), "alter_mittel_tiefe": _r(inp.age_mean, 1),
+        "spektrum_alter": _r(alter, 5), "spektrum_tiefe": _r(tiefe, 5),
+        "ap": {"tiefe": _r(inp.ap_depth, 3), "alter": _r(setup.ap_age, 3)},
+    }
+
+
 def schreibe_privat(standort: str, results: Path, root: Path, ziel: Path, configs: Path, haupt_config: str | None = None, log=print) -> None:
     """Zusammenfassungen der sechs Laeufe results/beitraege_<standort>_<lauf> und index.json nach ziel."""
-    from .app_daten import LaufDaten, schreibe_json, zusammenfassung
+    from .app_daten import APP_DIR, LaufDaten, schreibe_json, zusammenfassung
     from .config import Config
 
     index: dict[str, Any] = {"format": FORMAT, "laeufe": [], "herkunft": {}}
@@ -233,6 +267,10 @@ def schreibe_privat(standort: str, results: Path, root: Path, ziel: Path, config
     if alt.is_file():  # andere Standorte behalten
         index = json.loads(alt.read_text(encoding="utf-8"))
         index["laeufe"] = [l for l in index["laeufe"] if l["standort"] != standort]
+    index["standorte"] = [s for s in index.get("standorte", []) if s["key"] != standort]
+    oeffentlich = {s["key"] for s in json.loads((root / APP_DIR / "katalog.json").read_text(encoding="utf-8"))["standorte"]}
+    zusatz = HINWEIS_ORT.get(standort)
+    hinweis = {k: HINWEIS[k] + (f" {zusatz[k]}" if zusatz else "") for k in HINWEIS}
     haupt_config = haupt_config or f"configs/taxa_multiproxy_{standort}.toml"
     werte = {}
     for name, (schalter, titel, text) in LAEUFE.items():
@@ -245,10 +283,11 @@ def schreibe_privat(standort: str, results: Path, root: Path, ziel: Path, config
         ist = (anker_aktiv(daten.config.sampler), "soreq" in benutzt, "medstack" in benutzt)
         if ist != schalter:
             raise ValueError(f"{ordner}: Anker und Reihen {ist} statt {schalter}")
-        lid = lauf_id(standort, name)
+        lid, n_typen = lauf_id(standort, name), daten.setup.num_taxa
+        text = {k: v.replace("{n}", ZAHLWORT.get(n_typen, {}).get(k, str(n_typen))) for k, v in text.items()}
         lauf = Lauf(id=lid, ordner=ziel, titel=titel, beschreibung=text, config=quelle, standort=standort,
                     rolle="taxa_haupt" if name == HAUPT else "taxa_beitrag", basis=None if name == HAUPT else lauf_id(standort, HAUPT),
-                    hinweis=HINWEIS)
+                    hinweis=hinweis)
         d = zusammenfassung(lauf, daten, root)
         n = schreibe_json(d, ziel / f"laeufe/{lid}.json")
         log(f"{lid}: {n / 1024:.0f} KB")
@@ -256,25 +295,34 @@ def schreibe_privat(standort: str, results: Path, root: Path, ziel: Path, config
         index["laeufe"].append({**lauf.as_dict(), "modell": "taxa", "temperatur": d["temperatur"], "stufen": {},
                                 "fingerabdruck": d["fingerabdruck"], "fingerabdruck_ketten": d["fingerabdruck_ketten"],
                                 "app_json": f"laeufe/{lid}.json", "kennzahlen": d["kennzahlen"], "git": d["meta"].get("git")})
+        if name == HAUPT and standort not in oeffentlich:
+            st = finde_standort(standort, root)
+            datei = f"standort_{standort}.json"
+            schreibe_json(standort_daten(st, daten, root), ziel / datei)
+            index["standorte"].append({"key": standort, "name": st.name, "daten": datei, "standard_lauf": lid})
     index["herkunft"][standort] = {
+        **({"hinweis": zusatz} if zusatz else {}),
         "haupt": lauf_id(standort, HAUPT), "jung": list(JUNG), "fenster": {k: list(v) for k, v in FENSTER.items()}, "laeufe": list(werte.values()),
         "kennzeichen": {g: {f: kennzeichen({n: w["aenderung"][g][f]["gesichert"] for n, w in werte.items()}) for f in FENSTER} for g in "TP"}}
     n = schreibe_json(index, alt)
     log(f"{alt}: {n / 1024:.0f} KB")
 
 
-def lade_privat(ordner: Path) -> tuple[dict[str, Any], dict[str, dict]]:
+def lade_privat(ordner: Path) -> tuple[dict[str, Any], dict[str, dict], dict[str, dict]]:
+    """index.json, Laeufe und Daten der Standorte, die nur hier beschrieben sind."""
     pfad = ordner / "index.json"
     if not pfad.is_file():
         raise SystemExit(f"keine privaten App-Daten in {ordner} (kinneret-recon app-taxa oder einrichten.sh des Daten-Repos)")
     index = json.loads(pfad.read_text(encoding="utf-8"))
-    return index, {l["id"]: json.loads((ordner / l["app_json"]).read_text(encoding="utf-8")) for l in index["laeufe"]}
+    lies = lambda name: json.loads((ordner / name).read_text(encoding="utf-8"))
+    return index, {l["id"]: lies(l["app_json"]) for l in index["laeufe"]}, {s["key"]: lies(s["daten"]) for s in index.get("standorte", [])}
 
 
 def ergaenze_katalog(katalog: dict[str, Any], index: dict[str, Any]) -> dict[str, Any]:
     """Katalog-Index der App mit den privaten Laeufen: Sie stehen vorn, ihr Hauptlauf ist der Einstieg; das Biom-Modell
     bleibt unveraendert als zweite Gruppe."""
     k = copy.deepcopy(katalog)
+    k["standorte"] += [dict(s) for s in index.get("standorte", []) if s["key"] not in {x["key"] for x in k["standorte"]}]
     bekannt = {s["key"] for s in k["standorte"]}
     fremd = sorted({l["standort"] for l in index["laeufe"]} - bekannt)
     if fremd:
@@ -288,6 +336,7 @@ def ergaenze_katalog(katalog: dict[str, Any], index: dict[str, Any]) -> dict[str
     k["privat"] = True
     for s in k["standorte"]:
         if s["key"] in index["herkunft"]:
-            s["standard_lauf_biom"], s["standard_lauf"] = s.get("standard_lauf"), index["herkunft"][s["key"]]["haupt"]
+            haupt, bisher = index["herkunft"][s["key"]]["haupt"], s.get("standard_lauf")
+            s["standard_lauf"], s["standard_lauf_biom"] = haupt, None if bisher == haupt else bisher
     k["standard_lauf"] = next(s["standard_lauf"] for s in k["standorte"] if s["key"] in index["herkunft"])
     return k

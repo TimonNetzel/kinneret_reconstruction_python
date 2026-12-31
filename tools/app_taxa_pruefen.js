@@ -44,72 +44,9 @@ async function pruefe(browser, datei, groesse, thema, name) {
   const start = await page.evaluate(() => [KR.Z.lauf, document.querySelector("#privat").getClientRects().length, document.querySelector("#rek-hinweis").textContent]);
   soll(start[0] === "taxa_kinneret" && start[1] && start[2].includes("Methodenentwurf"), "Einstieg: " + start);
 
-  // Alle Ansichten mit Lauf: Pollentypen statt Biome, T_ANN statt T_DJF, nichts breiter als das Fenster
-  for (const a of MIT_LAUF) {
-    await ansicht(a);
-    await warte(DIAGRAMM[a]);
-    const s = await text(a);
-    soll(!/biom|DJF/i.test(s), `${a}: ${(/.{0,40}(biom|DJF).{0,40}/i.exec(s) || [])[0]}`);
-    soll(!/undefined|NaN|\\mathrm|\$[A-Za-z\\]/.test(s), `${a}: ${(/.{0,30}(undefined|NaN|\\mathrm|\$[A-Za-z\\]).{0,30}/.exec(s) || [])[0]}`);
-    const b = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
-    soll(b[0] <= b[1], `${a}: breiter als das Fenster ${b}`);
-    await foto(a);
-  }
-  soll(/Pollentyp/.test(await text("lauf")), "Methodentext nennt keine Pollentypen");
-  await ansicht("transferfunktionen");
-  soll(await page.evaluate(() => document.querySelectorAll("#tf-tabelle tbody tr").length) === 9, "Transferfunktionen: nicht neun Pollentypen");
-  // Detail zu einem Alter und Tiefenachse
-  await ansicht("rekonstruktion");
-  await page.selectOption("#rek-detail-wahl", "40");
-  await page.waitForSelector("#rek-detail:not([hidden]) #rek-detail-spektrum .main-svg", { timeout: 10000 }).catch(() => fehler.push("Detail erscheint nicht"));
-  await page.click('#rek-achse button[data-wert="tiefe"]');
-  await page.waitForTimeout(400);
-  await page.click('#rek-achse button[data-wert="alter"]');
-
-  // Woher kommt die Kurve: acht Schalterstellungen, sechs davon gerechnet
-  await ansicht("herkunft");
-  await warte("#her-aenderung");
-  await foto("herkunft");
-  const S = ["anker", "soreq", "medstack"];
-  let gerechnet = 0;
-  for (let i = 0; i < 8; i++) {
-    const w = S.map((_, k) => !!(i >> k & 1));
-    for (let k = 0; k < 3; k++) await page.setChecked("#her-" + S[k], w[k]);
-    await page.waitForTimeout(400);
-    const z = await page.evaluate((w) => {
-      const H = KR.K.herkunft.kinneret, S = ["anker", "soreq", "medstack"];
-      const r = H.laeufe.find((l) => S.every((s, k) => l.schalter[s] === w[k]));
-      const n = (g) => Object.values(r.aenderung[g]).filter((a) => a.median !== undefined && (a.lo > 0 || a.hi < 0)).length;
-      const zahl = [...document.querySelector("#her-text").textContent.matchAll(/(\d) von 3|in (\d) of 3/g)].map((m) => +m[1]);
-      return { id: r && r.id, zahl, soll: r && [n("T"), n("P")], zeile: (document.querySelector("#her-tabelle tr.gewaehlt") || { dataset: {} }).dataset.lauf,
-        knoepfe: document.querySelectorAll("#her-text button").length,
-        kurven: document.querySelector("#her-plot").data.filter((t) => t.line && t.line.width >= 1.8).length };
-    }, w);
-    if (z.id) {
-      gerechnet++;
-      soll(z.zeile === z.id && z.zahl.join() === z.soll.join() && z.kurven === (z.id === "taxa_kinneret" ? 2 : 4), `Schalter ${w}: ${JSON.stringify(z)}`);
-    } else soll(z.knoepfe >= 2 && !z.zeile && z.kurven === 2, `nicht gerechnet ${w}: ${JSON.stringify(z)}`);
-    if (fotos && (i === 0 || i === 2)) await foto("herkunft_" + (z.id || "nicht_gerechnet"));
-  }
-  soll(gerechnet === 6, "gerechnete Schalterstellungen: " + gerechnet);
-  // Kennzeichen der Tabelle folgen der Regel, nachgerechnet aus den gezeigten Laeufen
-  const falsch = await page.evaluate(() => {
-    const H = KR.K.herkunft.kinneret, l = (id) => H.laeufe.find((x) => x.id === id);
-    const text = { pollen: "aus den Pollen", anker: "erst mit Anker", reihen: "erst mit den Isotopenreihen", nicht: "nicht gesichert" };
-    return [...document.querySelectorAll("#her-tabelle td[data-g]")].filter((td) => {
-      const ja = (id) => { const a = l(id).aenderung[td.dataset.g][td.dataset.f]; return a.lo > 0 || a.hi < 0; };
-      const k = ja("taxa_kinneret_pollen") ? "pollen" : ja("taxa_kinneret_anker") ? "anker" : ja("taxa_kinneret") ? "reihen" : "nicht";
-      return td.dataset.k !== k || td.textContent.trim() !== text[k];
-    }).map((td) => td.outerHTML).concat(document.querySelectorAll("#her-tabelle td[data-g]").length === 6 ? [] : ["Zahl der Kennzeichen"]);
-  });
-  soll(!falsch.length, "Kennzeichen: " + falsch);
-  await page.click('#her-tabelle tr[data-lauf="taxa_kinneret"] button');
-  await page.waitForTimeout(300);
-  soll(await page.isChecked("#her-medstack"), "Zeile der Tabelle waehlt den Lauf nicht");
-
   // Export in den Ansichten des Taxon-Modells
   await page.evaluate(() => { window.$vorschauFertig = () => { const b = document.querySelector("#export-bild"); return b.src.startsWith("data:") && b.complete; }; });
-  for (const a of ["herkunft", ...MIT_LAUF]) {
+  const pruefeExport = async (ansichten) => { for (const a of ansichten) {
     await ansicht(a);
     await page.click(`#ansicht-${a} .export-knopf`);
     const ok = await page.waitForFunction(() => $vorschauFertig(), null, { timeout: 15000 }).then(() => true, () => false);
@@ -117,6 +54,94 @@ async function pruefe(browser, datei, groesse, thema, name) {
       document.querySelector("#export-fehler").textContent]);
     soll(ok && n[0] >= 1 && n[1] >= 1 && !n[2], `Export ${a}: ${ok} ${n}`);
     await page.click('#export button[value="zu"]');
+  } };
+
+  // Ein See im Taxon-Modell
+  const pruefeSee = async (key, typen) => {
+    // Alle Ansichten mit Lauf: Pollentypen statt Biome, T_ANN statt T_DJF, nichts breiter als das Fenster
+    for (const a of MIT_LAUF) {
+      await ansicht(a);
+      await warte(DIAGRAMM[a]);
+      const s = await text(a);
+      soll(!/biom|DJF/i.test(s), `${a}: ${(/.{0,40}(biom|DJF).{0,40}/i.exec(s) || [])[0]}`);
+      soll(!/undefined|NaN|\\mathrm|\$[A-Za-z\\]/.test(s), `${a}: ${(/.{0,30}(undefined|NaN|\\mathrm|\$[A-Za-z\\]).{0,30}/.exec(s) || [])[0]}`);
+      const b = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+      soll(b[0] <= b[1], `${a}: breiter als das Fenster ${b}`);
+      await foto(key + "_" + a);
+    }
+    soll(/Pollentyp/.test(await text("lauf")), "Methodentext nennt keine Pollentypen");
+    await ansicht("transferfunktionen");
+    soll(await page.evaluate(() => document.querySelectorAll("#tf-tabelle tbody tr").length) === typen, `Transferfunktionen: nicht ${typen} Pollentypen`);
+    // Detail zu einem Alter und Tiefenachse
+    await ansicht("rekonstruktion");
+    await page.selectOption("#rek-detail-wahl", "40");
+    await page.waitForSelector("#rek-detail:not([hidden]) #rek-detail-spektrum .main-svg", { timeout: 10000 }).catch(() => fehler.push("Detail erscheint nicht"));
+    await page.click('#rek-achse button[data-wert="tiefe"]');
+    await page.waitForTimeout(400);
+    await page.click('#rek-achse button[data-wert="alter"]');
+
+    // Woher kommt die Kurve: acht Schalterstellungen, sechs davon gerechnet
+    await ansicht("herkunft");
+    await warte("#her-aenderung");
+    await foto(key + "_herkunft");
+    const S = ["anker", "soreq", "medstack"];
+    let gerechnet = 0;
+    for (let i = 0; i < 8; i++) {
+      const w = S.map((_, k) => !!(i >> k & 1));
+      for (let k = 0; k < 3; k++) await page.setChecked("#her-" + S[k], w[k]);
+      await page.waitForTimeout(400);
+      const z = await page.evaluate(([w, KEY]) => {
+        const H = KR.K.herkunft[KEY], S = ["anker", "soreq", "medstack"];
+        const r = H.laeufe.find((l) => S.every((s, k) => l.schalter[s] === w[k]));
+        const n = (g) => Object.values(r.aenderung[g]).filter((a) => a.median !== undefined && (a.lo > 0 || a.hi < 0)).length;
+        const zahl = [...document.querySelector("#her-text").textContent.matchAll(/(\d) von 3|in (\d) of 3/g)].map((m) => +m[1]);
+        return { id: r && r.id, zahl, soll: r && [n("T"), n("P")], zeile: (document.querySelector("#her-tabelle tr.gewaehlt") || { dataset: {} }).dataset.lauf,
+          knoepfe: document.querySelectorAll("#her-text button").length,
+          kurven: document.querySelector("#her-plot").data.filter((t) => t.line && t.line.width >= 1.8).length };
+      }, [w, key]);
+      if (z.id) {
+        gerechnet++;
+        soll(z.zeile === z.id && z.zahl.join() === z.soll.join() && z.kurven === (z.id === "taxa_" + key ? 2 : 4), `Schalter ${w}: ${JSON.stringify(z)}`);
+      } else soll(z.knoepfe >= 2 && !z.zeile && z.kurven === 2, `nicht gerechnet ${w}: ${JSON.stringify(z)}`);
+      if (fotos && (i === 0 || i === 2)) await foto(key + "_herkunft_" + (z.id || "nicht_gerechnet"));
+    }
+    soll(gerechnet === 6, "gerechnete Schalterstellungen: " + gerechnet);
+    // Kennzeichen der Tabelle folgen der Regel, nachgerechnet aus den gezeigten Laeufen
+    const falsch = await page.evaluate((KEY) => {
+      const H = KR.K.herkunft[KEY], l = (id) => H.laeufe.find((x) => x.id === id);
+      const text = { pollen: "aus den Pollen", anker: "erst mit Anker", reihen: "erst mit den Isotopenreihen", nicht: "nicht gesichert" };
+      return [...document.querySelectorAll("#her-tabelle td[data-g]")].filter((td) => {
+        const ja = (id) => { const a = l(id).aenderung[td.dataset.g][td.dataset.f]; return a.lo > 0 || a.hi < 0; };
+        const k = ja(H.haupt + "_pollen") ? "pollen" : ja(H.haupt + "_anker") ? "anker" : ja(H.haupt) ? "reihen" : "nicht";
+        return td.dataset.k !== k || td.textContent.trim() !== text[k];
+      }).map((td) => td.outerHTML).concat(document.querySelectorAll("#her-tabelle td[data-g]").length === 6 ? [] : ["Zahl der Kennzeichen"]);
+    }, key);
+    soll(!falsch.length, "Kennzeichen: " + falsch);
+    await page.click(`#her-tabelle tr[data-lauf="taxa_${key}"] button`);
+    await page.waitForTimeout(300);
+    soll(await page.isChecked("#her-medstack"), "Zeile der Tabelle waehlt den Lauf nicht");
+  };
+  await pruefeSee("kinneret", 9);
+  await pruefeExport(["herkunft", ...MIT_LAUF]);
+
+  // Zweiter See (nur privat): Waehler, eigener Hauptlauf und Hinweis, Listen nur mit seinen Laeufen, kein Biom-Modell
+  if (await page.evaluate(() => KR.K.standorte.some((s) => s.key === "birkat_ram"))) {
+    soll(await page.evaluate(() => !document.querySelector("#standort-wahl").hidden), "Standort-Waehler fehlt");
+    await ansicht("rekonstruktion");
+    await page.selectOption("#standort-wahl", "birkat_ram");
+    await page.waitForTimeout(700);
+    const z = await page.evaluate(() => [KR.Z.lauf, [...document.querySelectorAll("#rek-lauf option")].map((o) => KR.LAEUFE.get(o.value).standort + "/" + KR.modell(o.value)),
+      document.querySelector("#rek-hinweis").textContent, document.title]);
+    soll(z[0] === "taxa_birkat_ram" && z[1].length === 6 && z[1].every((x) => x === "birkat_ram/taxa") && /fünf Proben.*unbestätigt/.test(z[2]) && z[3].includes("Birkat Ram"), "Birkat Ram: " + JSON.stringify(z));
+    await pruefeSee("birkat_ram", 8);
+    await pruefeExport(["herkunft", "rekonstruktion"]);
+    soll(/fünf Proben/.test(await text("herkunft")) && /beiden Seen stützen einander nicht/.test(await text("herkunft")), "Birkat Ram: Hinweise in Woher kommt die Kurve");
+    await ansicht("sensitivitaet");
+    soll(/keine Sensitivitätsläufe/.test(await text("sensitivitaet")), "Birkat Ram: Sensitivitaet");
+    await ansicht("rekonstruktion");
+    await page.selectOption("#standort-wahl", "kinneret");
+    await page.waitForTimeout(700);
+    soll(await page.evaluate(() => KR.Z.lauf === "taxa_kinneret" && ![...document.querySelectorAll("#rek-lauf option")].some((o) => KR.LAEUFE.get(o.value).standort !== "kinneret")), "Rueckwechsel zu Kinneret");
   }
 
   // Biom-Modell (Paper) daneben: Wechsel zeigt Biome und T_DJF, Vergleiche bleiben im Modell

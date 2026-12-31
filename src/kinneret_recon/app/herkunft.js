@@ -31,7 +31,8 @@
       $("her-" + s).checked = w[s];
       $("her-" + s).onchange = (e) => setze(Object.assign({}, w, { [s]: e.target.checked }));
     });
-    $("her-hinweis").innerHTML = `<span class="warn">⚠ ${tx("her_warnung")}</span>`;
+    $("her-hinweis").innerHTML = `<span class="warn">⚠ ${tx("her_warnung")}${H.hinweis ? " " + F(L(H.hinweis)) : ""}` +
+      `${Object.keys(K.herkunft).length > 1 ? " " + tx("her_seen") : ""}</span>`;
     $("her-legende").innerHTML = ["pollen", "anker", "reihen", "nicht"].map((k) =>
       `<p><span class="marke marke-${k}">${F(marke(k))}</span> ${tx("her_kt_" + k)}</p>`).join("");
     const r = H.laeufe.find((x) => abstand(x, w) === 0);

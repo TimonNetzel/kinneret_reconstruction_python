@@ -2,10 +2,10 @@
 
 ## Stand 31.12.2026, App (Branch `claude/vibrant-franklin-08tieq`, ohne PR)
 
-- **Fertig:** Die App zeigt das Taxon-Modell am Kinneret (sechs Läufe) und die Ansicht „Woher kommt die Kurve?“ mit Kennzeichen je Änderung
+- **Fertig:** Die App zeigt das Taxon-Modell an Kinneret und Birkat Ram (je sechs Läufe; Birkat Ram nur privat, Zuordnung unbestätigt) und die Ansicht „Woher kommt die Kurve?“ mit Kennzeichen je Änderung
   ([App-Konzept](../app_konzept.md), Abschnitt 14). Das Biom-Modell bleibt unverändert als zweite Gruppe. Die App-Daten liegen im privaten Daten-Repo,
   die öffentliche App enthält sie nicht. Methodenentwurf, keine geprüfte Fossilrekonstruktion.
-- **Als Nächstes:** Birkat Ram als zweiter Standort, nur privat; danach die Ansicht der Prüfungen.
+- **Als Nächstes:** Ansicht der bestandenen und nicht bestandenen Prüfungen, danach Abschluss (allgemeiner Titel, Methodentext).
 
 ## Stand 28.12.2026 (Branch `claude/taxa-transferfunktionen`, noch ohne PR)
 

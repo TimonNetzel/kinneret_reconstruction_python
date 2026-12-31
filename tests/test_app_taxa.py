@@ -1,7 +1,7 @@
 """App-Daten des Taxon-Modells: Kennzeichen, Zusammenfassung eines kurzen Laufs, Trennung von oeffentlicher und privater App.
 
 Die echten Laeufe sind Ergebnisse und liegen im privaten Daten-Repo; dort prueft tests/test_app_daten.py ihre Zahlen. Hier
-genuegen kurze Ketten mit den oeffentlichen Kinneret-Daten."""
+genuegen kurze Ketten mit den oeffentlichen Kinneret-Daten; Birkat Ram bekommt kuenstliche Kerndaten daraus."""
 
 import csv
 import dataclasses
@@ -23,10 +23,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OEFFENTLICH = json.loads((ROOT / "reference/app/katalog.json").read_text(encoding="utf-8"))
 
 
-def _config(lauf: str) -> Config:
+def _config(lauf: str, standort: str = "kinneret") -> Config:
     """Kurzer Lauf mit denselben Schaltern wie die Konfigurationen im Daten-Repo."""
     anker, soreq, medstack = app_taxa.LAEUFE[lauf][0]
-    cfg = Config.from_toml(ROOT / "configs/taxa_multiproxy_kinneret.toml")
+    cfg = Config.from_toml(ROOT / f"configs/taxa_multiproxy_{standort}.toml")
     mit = {"Soreq": soreq, "Medstack": medstack, "Baumpollen": False}
     s = dataclasses.replace(cfg.sampler, sample_length=12_000, burn_in=4_000, thin=20, n_chains=2,
                             referenzen=tuple(dataclasses.replace(r, nur_vergleich=not mit[r.name]) for r in cfg.sampler.referenzen))
@@ -35,15 +35,31 @@ def _config(lauf: str) -> Config:
     return dataclasses.replace(cfg, sampler=s, plots=False, report=False)
 
 
+def _kern_wie_birkat_ram(ziel: Path) -> None:
+    """Kuenstlicher Kern im Format von Birkat Ram (tools/birkat_ram_daten.py): acht Pollentypen des Modells, drei
+    Kulturbaeume und der Rest, Zahlen aus dem oeffentlichen Kinneret-Kern."""
+    shutil.copytree(ROOT / "data/in", ziel, ignore=shutil.ignore_patterns("standort.toml", "cru*"))
+    with np.load(ROOT / "data/in/core_data.npz") as d:
+        namen, sp, ap = [str(n) for n in d["taxa_names"]], d["taxa_spectrum_depth"], d["ap_depth"]
+    wahl = [*Config.from_toml(ROOT / "configs/taxa_multiproxy_birkat_ram.toml").sampler.taxa, "Olea europaea", "Juglans regia", "Vitis"]
+    teil = sp[:, [namen.index(n) for n in wahl]]
+    np.savez(ziel / "core_data.npz", taxa_spectrum_depth=np.column_stack([teil, sp.sum(axis=1) - teil.sum(axis=1)]),
+             taxa_names=np.array([*wahl, "Uebrige Pollentypen"]), biomes_assign=np.ones((len(wahl) + 1, 1)), ap_depth=ap)
+
+
 @pytest.fixture(scope="module")
 def privat(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("taxa")
     (tmp / "configs").mkdir()
-    for lauf in app_taxa.LAEUFE:
-        cfg = dataclasses.replace(_config(lauf), output_dir=str(tmp / f"results/beitraege_kinneret_{lauf}"))
-        write_toml(cfg, tmp / f"configs/kinneret_{lauf}.toml")
-        execute(cfg, ROOT, log=lambda *a: None)
-    app_taxa.schreibe_privat("kinneret", tmp / "results", ROOT, tmp / "app", tmp / "configs", str(tmp / "configs/kinneret_alles.toml"), log=lambda *a: None)
+    _kern_wie_birkat_ram(tmp / "kern")
+    for ort in ("kinneret", "birkat_ram"):
+        for lauf in app_taxa.LAEUFE:
+            cfg = dataclasses.replace(_config(lauf, ort), output_dir=str(tmp / f"results/beitraege_{ort}_{lauf}"))
+            if ort == "birkat_ram":
+                cfg = dataclasses.replace(cfg, data_dir=str(tmp / "kern"))
+            write_toml(cfg, tmp / f"configs/{ort}_{lauf}.toml")
+            execute(cfg, ROOT, log=lambda *a: None)
+        app_taxa.schreibe_privat(ort, tmp / "results", ROOT, tmp / "app", tmp / "configs", str(tmp / f"configs/{ort}_alles.toml"), log=lambda *a: None)
     return tmp
 
 
@@ -97,11 +113,30 @@ def test_falscher_lauf_faellt_auf(privat, tmp_path):
 
 
 def test_katalog_mit_privaten_laeufen(privat):
-    k, _, laeufe = lade_daten(ROOT, privat / "app")
-    assert [l["id"] for l in k["laeufe"][:6]] == [app_taxa.lauf_id("kinneret", n) for n in app_taxa.LAEUFE]
-    assert k["laeufe"][6:] == OEFFENTLICH["laeufe"]  # das Biom-Modell bleibt unveraendert
+    k, standorte, laeufe = lade_daten(ROOT, privat / "app")
+    assert [l["id"] for l in k["laeufe"][:12]] == [app_taxa.lauf_id(o, n) for o in ("kinneret", "birkat_ram") for n in app_taxa.LAEUFE]
+    assert k["laeufe"][12:] == OEFFENTLICH["laeufe"]  # das Biom-Modell bleibt unveraendert
+    assert [s["key"] for s in k["standorte"]] == ["kinneret", "birkat_ram"] == list(standorte)
+    assert k["standorte"][1]["standard_lauf"] == "taxa_birkat_ram" and not k["standorte"][1]["standard_lauf_biom"]
     assert k["standard_lauf"] == "taxa_kinneret" and k["standorte"][0]["standard_lauf_biom"] == "standard_v3"
     assert set(laeufe) == {l["id"] for l in k["laeufe"] if l["app_json"]}
+
+
+def test_zweiter_standort(privat):
+    """Birkat Ram steht nicht im oeffentlichen Katalog; Beschreibung und Spektren kommen aus dem privaten Ordner."""
+    index = json.loads((privat / "app/index.json").read_text(encoding="utf-8"))
+    assert [s["key"] for s in index["standorte"]] == ["birkat_ram"]
+    st = json.loads((privat / "app/standort_birkat_ram.json").read_text(encoding="utf-8"))
+    d = json.loads((privat / "app/laeufe/taxa_birkat_ram.json").read_text(encoding="utf-8"))
+    assert st["name"]["de"] == "Birkat Ram" and st["taxa"]["namen"][-1] == "Uebrige Pollentypen" and st["biome"]["labels"] == []
+    np.testing.assert_allclose(np.sum(st["spektrum_alter"], axis=1), 1, atol=1e-3)
+    i = [st["taxa"]["namen"].index(n) for n in d["gruppen"]["namen"]]
+    np.testing.assert_allclose(np.array(st["spektrum_alter"])[:, i].sum(axis=1), d["abdeckung"]["alter"], atol=1e-3)
+    beschreibung = {l["id"]: l["beschreibung"]["de"] for l in index["laeufe"]}
+    assert "acht Pollentypen" in beschreibung["taxa_birkat_ram"] and "neun Pollentypen" in beschreibung["taxa_kinneret"]
+    hinweis = {l["id"]: l["hinweis"]["de"] for l in index["laeufe"]}
+    assert "unbestätigt" in hinweis["taxa_birkat_ram_pollen"] and "unbestätigt" not in hinweis["taxa_kinneret"]
+    assert "hinweis" in index["herkunft"]["birkat_ram"] and "hinweis" not in index["herkunft"]["kinneret"]
 
 
 def test_oeffentliche_app_ohne_private_laeufe(tmp_path, monkeypatch):

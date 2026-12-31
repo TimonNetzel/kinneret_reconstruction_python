@@ -154,7 +154,7 @@ Einstellungen, Konvergenzdiagnostik). Formelzeichen stehen in den Texten in LaTe
 `kinneret-recon app` erneut aufrufen.
 
 Läufe des **Taxon-Modells** sind Ergebnisse und liegen nicht in diesem Repo. `kinneret-recon app-taxa` fasst die sechs Läufe eines Standorts
-in `_local_data/app/` zusammen, `kinneret-recon app --privat` nimmt sie als Einstieg in die App auf (Ansicht „Woher kommt die Kurve?“; das
+(`--standort kinneret` oder `birkat_ram`) in `_local_data/app/` zusammen, `kinneret-recon app --privat` nimmt sie als Einstieg in die App auf (Ansicht „Woher kommt die Kurve?“; das
 Biom-Modell bleibt als zweite Gruppe). Eine so gebaute App nicht hochladen und nicht weitergeben. Ohne `--privat` wird der Ordner nie gelesen.
 
 ## Prior des rezenten Klimas aus CRU-Daten
