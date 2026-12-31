@@ -114,7 +114,7 @@ Größen mit $\hat{R}$ ≤ 1,01 und ESS ≥ 400). Änderung 6,5–9 ka gegenübe
 - **Temperatur:** In allen drei Zeitfenstern erst mit Medstack gesichert. Das Modell setzt voraus, dass die Rekonstruktion in Richtung der Reihe läuft (ρ > 0). Der Unterschied ist damit kein
   eigener Befund der Pollen.
 - **Niederschlag:** in keinem Fenster des Hauptlaufs gesichert. Am Kinneret ist es ein Grenzfall: 97 % der Stichproben zeigen vor 2 ka mehr Niederschlag. Der Verlauf dort kommt von Soreq.
-- **Zurückgehaltene Reihen** werden an keinem der beiden Seen getroffen: Alle 95-%-Intervalle der Korrelation reichen weit unter null (Kinneret: Soreq −0,31 [−0,60; 0,54], Medstack 0,40 [−0,90; 0,89]; Birkat Ram:
+- **Zurückgehaltene Reihen** werden an keinem der beiden Seen getroffen: Alle 95-%-Intervalle der Korrelation reichen weit unter null (Kinneret: Soreq −0,31 [−0,60; 0,54], Medstack 0,39 [−0,90; 0,89]; Birkat Ram:
   0,30 [−0,63; 0,68] und 0,63 [−0,90; 0,88]). Das ist kein Beleg für den Verlauf, widerlegt ihn aber auch nicht.
 - **Das heutige Klima** setzt das Niveau (Kinneret 0–2 ka: 13,8 °C ohne, 17,2 °C mit) und verschiebt dabei die Klimawerte der Pollentypen. Amaranthaceae steht je nach Kalibrierung für 13,5 bis 21,6 °C. Als Klimaansprüche
   der Pflanzen sind diese Werte nicht zu lesen.
