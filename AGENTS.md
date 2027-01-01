@@ -19,10 +19,13 @@ Vom Nutzer am 30.10.2026 gewünscht; aus PR #26/#27 übernommen.
 Der Nutzer hat nach #27 die eigenständige Erstellung neuer Taxon-
 Transferfunktionen parallel zur offenen Chronologieprüfung beauftragt.
 Der Nutzer hat anschließend den Vergleich SMOTE + einfaches Netz nach seiner
-Dissertation beauftragt. Aktueller Einstieg:
-[CHAT_RESTART_SMOTE.md](docs/thesis_research/CHAT_RESTART_SMOTE.md).
-Nach der beauftragten Zusammenführung `main` verwenden. #28 bleibt am
-gesperrten Commit die wissenschaftliche Referenz für Daten und bisherige Modelle.
-Aktuelle gemeinsame Übergabe: [HANDOFF.md](docs/thesis_research/HANDOFF.md).
-Frühere getrennte Forschungsstände:
+Dissertation beauftragt; er ist abgeschlossen.
+
+**Aktueller Einstieg:** [PROJECT_STATUS.md](docs/thesis_research/PROJECT_STATUS.md),
+Arbeit auf Grundlage von `main`. #28 bleibt am gesperrten Commit die
+wissenschaftliche Referenz für Daten und bisherige Modelle.
+
+Archiv, nur bei Bedarf lesen:
+[Übergabe 30.10.2026](docs/thesis_research/HANDOFF.md),
+[SMOTE-Vergleich](docs/thesis_research/CHAT_RESTART_SMOTE.md),
 [PR #27](https://github.com/TimonNetzel/kinneret_reconstruction_python/blob/5fd3bad46d5108e8986c054171fba66a05c26589/docs/thesis_research/CHAT_RESTART_VARIABLES.md).
