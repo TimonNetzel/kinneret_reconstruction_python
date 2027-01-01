@@ -466,7 +466,7 @@ Das Kennzeichen gehört zur Änderung im Hauptlauf und wechselt nicht mit den Sc
 **Zweiter See, nur privat (31.12.2026).** Birkat Ram steht nicht im öffentlichen Katalog, weil die Kerndaten nicht freigegeben sind. `kinneret-recon app-taxa
 --standort birkat_ram` schreibt neben den Läufen `standort_birkat_ram.json` (Taxa, Spektren, Baumpollen) in den privaten Ordner und trägt den See dort in
 `index.json` ein. Mit `--privat` erscheint im Kopf der Standort-Wähler; Lauflisten zeigen nur den gewählten See, ein Biom-Modell gibt es dort nicht. Jeder Lauf
-trägt den Zusatz zu den fünf Proben vor 6,5 ka und zur unbestätigten Zuordnung. Beide Seen stehen nie in einem Diagramm, und die App sagt, dass ähnliche Kurven
+trägt den Zusatz zu den fünf Proben vor 6,5 ka und zur Rodung. Beide Seen stehen nie in einem Diagramm, und die App sagt, dass ähnliche Kurven
 einander nicht stützen: Beide sind an dieselben Isotopenreihen angepasst.
 
 **Prüfungen, nur privat (31.12.2026).** Die Ansicht zeigt bestandene und nicht bestandene Tests: oben alle Urteile, darunter je Prüfung Frage, Ergebnis, Werte mit

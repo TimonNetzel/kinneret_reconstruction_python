@@ -1,5 +1,5 @@
-# Zuordnung der Pollentypen von Birkat Ram zu den Pollentypen des Kinneret-Laufs. ENTWURF: alles unbestaetigt
-# (bestaetigt = false), dem Autor vorzulegen. Karten und Transferfunktionen stehen in zuordnung_kinneret.toml und
+# Zuordnung der Pollentypen von Birkat Ram zu den Pollentypen des Kinneret-Laufs. Die acht Typen des Hauptlaufs hat der
+# Autor am 01.01.2027 bestaetigt, ebenso das Weglassen von Sarcopoterium. Die uebrigen gehen nicht ein und sind nicht gefragt worden. Karten und Transferfunktionen stehen in zuordnung_kinneret.toml und
 # transferfunktionen.npz und gelten fuer beide Standorte; hier steht nur, welche Spalten der Zaehltabellen eingehen.
 #   spalten_komposit: pollen_counts_composite.csv (Kern 1999 oben, Kern 2010 ab 539 cm)
 #   spalten_epd:      pollen_counts_epd_taxanomy.csv (nur Kern 1999, alle Pollentypen)
@@ -8,7 +8,7 @@
 
 [[pollentyp]]
 name = "Quercus calliprinos type"
-bestaetigt = false
+bestaetigt = true
 spalten_komposit = ["Quercus Calliprinos"]
 spalten_epd = ["Quercus ilex-type"]
 spalten_2010 = ["Quercus Calliprinos"]
@@ -16,15 +16,15 @@ begruendung = "in der EPD-Tabelle 'Quercus ilex-type'; Zaehlungen in beiden Tabe
 
 [[pollentyp]]
 name = "Quercus ithaburensis type"
-bestaetigt = false
+bestaetigt = true
 spalten_komposit = ["Quercus Ithaburensis"]
 spalten_epd = ["Quercus"]
 spalten_2010 = ["Quercus Ithaburensis"]
-begruendung = "ABWEICHUNG ZU PRUEFEN: laubwerfende Eichen. Auf 940 m am Fuss des Hermon kann auch Quercus boissieri beitragen, deren Pollen nicht zu unterscheiden ist (Schiebel 2013, Abschnitt 6.4.1, haelt den Beitrag fuer gering)"
+begruendung = "Steht fuer alle laubwerfenden Eichen; die Transferfunktion beruht weiter nur auf Q. ithaburensis. Auf 940 m am Fuss des Hermon kann auch Quercus boissieri beitragen, deren Pollen nicht zu unterscheiden ist (Schiebel 2013, Abschnitt 6.4.1, haelt den Beitrag fuer gering)"
 
 [[pollentyp]]
 name = "Pistacia"
-bestaetigt = false
+bestaetigt = true
 spalten_komposit = ["Pistacia lentiscus"]
 spalten_epd = ["Pistacia"]
 spalten_2010 = ["Pistacia lentiscus"]
@@ -32,7 +32,7 @@ begruendung = "Pollen nur bis zur Gattung bestimmt; 'lentiscus' in der Tabelle n
 
 [[pollentyp]]
 name = "Phillyrea"
-bestaetigt = false
+bestaetigt = true
 spalten_komposit = ["Phillyrea"]
 spalten_epd = ["Phillyrea"]
 spalten_2010 = ["Phillyrea"]
@@ -40,7 +40,7 @@ begruendung = "wie Kinneret"
 
 [[pollentyp]]
 name = "Pinus"
-bestaetigt = false
+bestaetigt = true
 spalten_komposit = ["Pinus halepensis"]
 spalten_epd = ["Pinus"]
 spalten_2010 = ["Pinus halepensis"]
@@ -48,15 +48,15 @@ begruendung = "wie Kinneret; Anstieg in den obersten 30 cm durch Aufforstung (Sc
 
 [[pollentyp]]
 name = "Plantago"
-bestaetigt = false
+bestaetigt = true
 spalten_komposit = ["Plantago lanceolata"]
 spalten_epd = ["Plantago lanceolata-type"]
 spalten_2010 = ["Plantago lanceolata"]
-begruendung = "ABWEICHUNG ZU PRUEFEN: nur P. lanceolata, weil Kern 2010 nur diesen Typ nennt. Bei Kinneret heisst der Typ nur 'Plantago'. Die uebrigen Plantago-Typen machen im Kern 1999 im Mittel 0,45 % aus, P. lanceolata 0,47 %"
+begruendung = "nur P. lanceolata, weil Kern 2010 nur diesen Typ nennt. Bei Kinneret heisst der Typ nur 'Plantago'. Die uebrigen Plantago-Typen machen im Kern 1999 im Mittel 0,45 % aus, P. lanceolata 0,47 %"
 
 [[pollentyp]]
 name = "Amaranthaceae"
-bestaetigt = false
+bestaetigt = true
 spalten_komposit = ["Chenopodium"]
 spalten_epd = ["Chenopodiaceae/Amaranthaceae"]
 spalten_2010 = ["Chenopodium"]
@@ -64,7 +64,7 @@ begruendung = "Zaehlungen in beiden Tabellen gleich"
 
 [[pollentyp]]
 name = "Artemisia"
-bestaetigt = false
+bestaetigt = true
 spalten_komposit = ["Artemisia"]
 spalten_epd = ["Artemisia"]
 spalten_2010 = ["Artemisia"]
@@ -74,7 +74,7 @@ begruendung = "wie Kinneret"
 name = "Sarcopoterium spinosum type"
 bestaetigt = false
 spalten_epd = ["Sanguisorba minor-type"]
-begruendung = "ABWEICHUNG ZU PRUEFEN: fehlt in den Tabellen des Kerns 2010, deshalb nicht im Hauptlauf. In der EPD-Benennung steckt der Typ in 'Sanguisorba minor-type' (Korrelation 0,998 mit 'sarcopoterium_spinosum' in core_data.rdata)"
+begruendung = "fehlt in den Tabellen des Kerns 2010, deshalb nicht im Hauptlauf (vom Autor am 01.01.2027 bestaetigt). In der EPD-Benennung steckt der Typ in 'Sanguisorba minor-type' (Korrelation 0,998 mit 'sarcopoterium_spinosum' in core_data.rdata)"
 
 # Nur in den Daten, nicht im Lauf (Anbau, wie bei Kinneret)
 [[pollentyp]]

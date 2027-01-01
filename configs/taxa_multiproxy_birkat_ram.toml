@@ -1,7 +1,7 @@
 # Birkat Ram, zweiter Standort (docs/birkat_ram.md): gleiches Verfahren wie configs/taxa_multiproxy_kinneret.toml.
 # Abweichungen: Klimaanker des Standorts (kinneret-recon cru-prior --standort birkat_ram --temperatur ann); ohne
 # Sarcopoterium, weil dieser Typ in den Zaehlungen des Kerns 2010 fehlt; Baumpollen alle 500 statt 100 Jahre, weil vor
-# 6,5 ka nur alle 25 cm eine Probe liegt. Zuordnung der Pollentypen noch unbestaetigt (data/taxa/zuordnung_birkat_ram.toml).
+# 6,5 ka nur alle 25 cm eine Probe liegt. Zuordnung der Pollentypen am 01.01.2027 bestaetigt (data/taxa/zuordnung_birkat_ram.toml).
 # Die Kerndaten liegen nur lokal: python tools/birkat_ram_daten.py <Ordner diss>
 data_dir = "_local_data/birkat_ram"
 output_dir = "results/taxa_multiproxy_birkat_ram"

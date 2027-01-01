@@ -2,7 +2,7 @@
 
 ## Stand 31.12.2026, App (auf Auftrag des Nutzers nach `main` zusammengeführt)
 
-- **Fertig:** Die App zeigt das Taxon-Modell an Kinneret und Birkat Ram (je sechs Läufe; Birkat Ram nur privat, Zuordnung unbestätigt) und die Ansicht „Woher kommt die Kurve?“ mit Kennzeichen je Änderung
+- **Fertig:** Die App zeigt das Taxon-Modell an Kinneret und Birkat Ram (je sechs Läufe; Birkat Ram nur privat, Zuordnung am 01.01.2027 bestätigt) und die Ansicht „Woher kommt die Kurve?“ mit Kennzeichen je Änderung
   ([App-Konzept](../app_konzept.md), Abschnitt 14). Das Biom-Modell bleibt unverändert als zweite Gruppe. Die App-Daten liegen im privaten Daten-Repo,
   die öffentliche App enthält sie nicht. Methodenentwurf, keine geprüfte Fossilrekonstruktion.
 - **Fertig:** Ansicht „Prüfungen“ mit bestandenen und nicht bestandenen Tests (Inhalt nur in den privaten Daten).
@@ -46,8 +46,7 @@ die verbesserte Taxon-Methode. #31–#77 bleiben ungemergt als Archiv.
 - **Fertig:** Ablage für Ergebnisse im privaten Daten-Repo (`ergebnis_sichern.py`, Ordner `ergebnisse/`; Ablauf für Cloud-Sitzungen in dessen
   `CLAUDE.md`). Aus der Cloud getestet: Beide Hauptläufe (Commit `19ea0e5`) liegen dort auf `main`.
   Cloud-Sitzungen dürfen Ergebnisse dort direkt auf `main` ablegen (Nutzer, 28.12.2026); dieser direkte Weg ist noch nicht erprobt.
-- **Wartet auf den Autor:** Freigabe der Rohdaten von Birkat Ram für das öffentliche Repo (bisher nur lokal und im privaten Daten-Repo), Zuordnung der Pollentypen
-  ([Entwurf](../../data/taxa/zuordnung_birkat_ram.toml)), Klimaanker (588 mm im Umkreis oder 1042 mm am See).
+- **Wartet auf den Autor:** Freigabe der Rohdaten von Birkat Ram für das öffentliche Repo (bisher nur lokal und im privaten Daten-Repo), Klimaanker (588 mm im Umkreis oder 1042 mm am See).
 - **Vorbereitet, nicht begonnen:** Ausweitung auf Europa. Stufenplan (`EUROPA.md`), offene Fragen an den Autor (`OFFENE_FRAGEN.md`) und die dafür nötigen
   Eingaben aus der Dissertation liegen im privaten Daten-Repo; dort geht die Arbeit in einer eigenen Cloud-Sitzung weiter. Gerechnet ist dazu noch nichts.
 - **Nicht begonnen:** Totes Meer, Anzeige in der App.

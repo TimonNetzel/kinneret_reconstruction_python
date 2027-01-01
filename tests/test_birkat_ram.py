@@ -50,7 +50,7 @@ def test_klimaanker(cfg):
 def test_zuordnung(cfg):
     with open(ROOT / "data/taxa/zuordnung_birkat_ram.toml", "rb") as f:
         z = {t["name"]: t for t in tomllib.load(f)["pollentyp"]}
-    assert not any(t["bestaetigt"] for t in z.values())  # Entwurf, bis der Autor zugestimmt hat
+    assert {n for n, t in z.items() if t["bestaetigt"]} == set(cfg.sampler.taxa)  # vom Autor am 01.01.2027; die uebrigen gehen nicht ein
     assert all({"spalten_komposit", "spalten_epd", "spalten_2010"} <= set(z[n]) for n in cfg.sampler.taxa)
     assert "spalten_komposit" not in z["Sarcopoterium spinosum type"]
 

@@ -61,9 +61,9 @@ HINWEIS = _t("Methodenentwurf, keine geprüfte Fossilrekonstruktion. Aus den Pol
              "level is set by the climate anchor, “warmer before 2 ka” is established only with Medstack.")
 # Zusatz je Standort (docs/birkat_ram.md)
 HINWEIS_ORT = {"birkat_ram": _t(
-    "Vor 6,5 ka liegen nur fünf Proben, und die Zuordnung der Pollentypen ist unbestätigt. Der Rückgang der laubwerfenden Eichen nach 2,5 ka wird "
+    "Vor 6,5 ka liegen nur fünf Proben. Der Rückgang der laubwerfenden Eichen nach 2,5 ka wird "
     "auf Rodung zurückgeführt; das betrifft auch die Bezugszeit 0–2 ka.",
-    "There are only five samples before 6.5 ka, and the assignment of the pollen types is unconfirmed. The decline of the deciduous oaks after 2.5 ka is "
+    "There are only five samples before 6.5 ka. The decline of the deciduous oaks after 2.5 ka is "
     "attributed to clearing; this also affects the reference period 0–2 ka.")}
 ZAHLWORT = {8: _t("acht", "eight"), 9: _t("neun", "nine")}
 # Kennzeichen in der Reihenfolge der Pruefung: der erste Lauf, in dem die Aenderung gesichert ist

@@ -165,7 +165,7 @@ async function pruefe(browser, datei, groesse, thema, name) {
     await page.waitForTimeout(700);
     const z = await page.evaluate(() => [KR.Z.lauf, [...document.querySelectorAll("#rek-lauf option")].map((o) => KR.LAEUFE.get(o.value).standort + "/" + KR.modell(o.value)),
       document.querySelector("#rek-hinweis").textContent, document.title]);
-    soll(z[0] === "taxa_birkat_ram" && z[1].length === 6 && z[1].every((x) => x === "birkat_ram/taxa") && /fünf Proben.*unbestätigt/.test(z[2]) && z[3].includes("Birkat Ram"), "Birkat Ram: " + JSON.stringify(z));
+    soll(z[0] === "taxa_birkat_ram" && z[1].length === 6 && z[1].every((x) => x === "birkat_ram/taxa") && /fünf Proben/.test(z[2]) && !/unbestätigt/.test(z[2]) && z[3].includes("Birkat Ram"), "Birkat Ram: " + JSON.stringify(z));
     await pruefeSee("birkat_ram", 8);
     soll(/fünf Proben/.test(await text("herkunft")) && /beiden Seen stützen einander nicht/.test(await text("herkunft")), "Birkat Ram: Hinweise in Woher kommt die Kurve");
     await pruefePruefungen("birkat_ram");

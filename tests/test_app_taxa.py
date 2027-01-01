@@ -161,7 +161,7 @@ def test_zweiter_standort(privat):
     beschreibung = {l["id"]: l["beschreibung"]["de"] for l in index["laeufe"]}
     assert "acht Pollentypen" in beschreibung["taxa_birkat_ram"] and "neun Pollentypen" in beschreibung["taxa_kinneret"]
     hinweis = {l["id"]: l["hinweis"]["de"] for l in index["laeufe"]}
-    assert "unbestätigt" in hinweis["taxa_birkat_ram_pollen"] and "unbestätigt" not in hinweis["taxa_kinneret"]
+    assert "fünf Proben" in hinweis["taxa_birkat_ram_pollen"] and "fünf Proben" not in hinweis["taxa_kinneret"]
     assert "hinweis" in index["herkunft"]["birkat_ram"] and "hinweis" not in index["herkunft"]["kinneret"]
 
 

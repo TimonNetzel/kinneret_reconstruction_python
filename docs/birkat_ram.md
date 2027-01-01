@@ -1,7 +1,7 @@
 # Birkat Ram als zweiter Standort: Liegt der Widerspruch am Kinneret-Kern?
 
-Stand 28.12.2026. **Methodenentwurf**, keine geprüfte Fossilrekonstruktion. Die Zuordnung der Pollentypen ist ein Entwurf und noch nicht
-vom Autor bestätigt.
+Stand 28.12.2026. **Methodenentwurf**, keine geprüfte Fossilrekonstruktion. Die Zuordnung der acht Pollentypen
+hat der Autor am 01.01.2027 bestätigt.
 
 Anlass: Am Kinneret laufen vor 6,5 ka die Baumpollen und das Soreq-δ18O gegeneinander ([Bericht](multiproxy.md)). Birkat Ram (Golan,
 940 m, rund 50 km weiter nördlich) wird hier mit demselben Taxon-Modell gerechnet, um zu prüfen, ob das am Kinneret-Kern oder an den
@@ -49,13 +49,14 @@ hängt er an einem einzigen 14C-Alter in 703 cm. Zwei Punkte sind dem Autor vorz
 **Die beiden Kerne sind im Überlappungsbereich nicht gleich:** Baumpollen im Mittel 49 gegen 67 %, *Quercus calliprinos* 8,4 gegen 16,8 %.
 An der Nahtstelle bei 539 cm, also gerade bei 6,5 ka, ist ein künstlicher Sprung möglich. Deshalb gibt es auch Läufe mit jedem Kern allein.
 
-## Zuordnung der Pollentypen (Entwurf)
+## Zuordnung der Pollentypen
 
-[Datei](../data/taxa/zuordnung_birkat_ram.toml), alle Einträge `bestaetigt = false`. Transferfunktionen und Karten sind die des Kinneret-Laufs.
-Zu prüfen sind vor allem:
+[Datei](../data/taxa/zuordnung_birkat_ram.toml), für die acht Typen des Hauptlaufs am 01.01.2027 vom Autor bestätigt. Transferfunktionen und Karten sind die des Kinneret-Laufs.
+Dazu gehören drei Festlegungen:
 
 - ***Quercus ithaburensis*:** Der Pollentyp umfasst alle laubwerfenden Eichen. Auf 940 m kommt auch *Q. boissieri* in Frage. Der Typ macht vor
-  2,5 ka meist mehr als die Hälfte der Pollen aus, und seine Transferfunktion ist als „schwach“ eingestuft.
+  2,5 ka meist mehr als die Hälfte der Pollen aus, und seine Transferfunktion ist als „schwach“ eingestuft. Sie beruht weiter nur auf *Q. ithaburensis*; mit der Karte aller
+  laubwerfenden Eichen ist auch die höhere Temperatur vor 2 ka nicht mehr gesichert (6,5–9 ka, mit Soreq und Medstack: +1,8 °C [−5,8; 4,9]).
 - ***Plantago*:** nur *P. lanceolata*, weil der Kern 2010 nur diesen Typ nennt.
 - ***Sarcopoterium*:** fehlt im Kern 2010 und deshalb im Hauptlauf. Er rechnet mit acht statt neun Typen; zum Vergleich läuft auch Kinneret mit
   denselben acht.
@@ -162,7 +163,7 @@ Niederschlag gegenüber 0–2 ka in mm:
   niedrige Stände des Toten Meeres zwischen 9 und 7 ka, und nimmt an, dass Birkat Ram davon nicht betroffen war. Das spräche gegen die
   übliche Lesart von Soreq als Regenmenge. Dieser Vergleich entscheidet das nicht.
 - **Alter:** Beide Kerne sind vor 6,5 ka schwach datiert; Altersunsicherheit der Reihen ist nicht im Modell.
-- **Entscheidungen des Autors:** Freigabe der Rohdaten, Zuordnung (Eichentyp, *Plantago*, *Sarcopoterium*), Klimaanker (588 oder 1042 mm).
+- **Entscheidungen des Autors:** Freigabe der Rohdaten, Klimaanker (588 oder 1042 mm).
 
 ## Prüfungen
 
